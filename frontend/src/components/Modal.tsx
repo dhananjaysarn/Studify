@@ -1,0 +1,13 @@
+import { X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, type ReactNode } from "react";
+
+type ModalProps = { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; confirmLabel?: string; onConfirm?: () => void; };
+export default function Modal({ open, onClose, title, description, children, confirmLabel, onConfirm }: ModalProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // Keep the latest onClose in a ref so typing (which re-renders the parent) never re-runs the effect and steals focus.
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
+  useEffect(() => { if (!open) return; const key = (event: KeyboardEvent) => { if (event.key === "Escape") closeFn.current(); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [open]);
+  return <AnimatePresence>{open && <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}><motion.section role="dialog" aria-modal="true" aria-labelledby="modal-title" className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl" initial={{ opacity: 0, scale: .97, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .97, y: 8 }} onMouseDown={event => event.stopPropagation()}><header className="flex shrink-0 items-start justify-between border-b border-[var(--color-border-soft)] px-5 py-4"><div><h2 id="modal-title" className="font-semibold text-[var(--color-text)]">{title}</h2>{description && <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{description}</p>}</div><button ref={closeRef} type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-text)]"><X size={18}/></button></header><div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>{onConfirm && <footer className="flex shrink-0 justify-end gap-2 border-t border-[var(--color-border-soft)] px-5 py-4"><button type="button" onClick={onClose} className="rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-secondary)]">Cancel</button><button type="button" onClick={onConfirm} className="rounded-lg bg-[var(--color-primary)] px-3 py-2 text-sm font-medium text-[var(--color-surface)]">{confirmLabel ?? "Save"}</button></footer>}</motion.section></motion.div>}</AnimatePresence>;
+}

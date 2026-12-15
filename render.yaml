@@ -1,0 +1,41 @@
+# One-click backend on Render: New > Blueprint > pick this repo. Free web service + free Postgres.
+services:
+  - type: web
+    name: studify-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py migrate --noinput
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 90
+    healthCheckPath: /health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false            # set to your Pages origin, e.g. https://YOUR-USERNAME.github.io
+      - key: DATABASE_URL
+        fromDatabase:
+          name: studify-db
+          property: connectionString
+      - key: ENFORCE_PRIVILEGED_MFA
+        value: "true"
+      # --- Login with Google/GitHub (Supabase project URL, e.g. https://xxxx.supabase.co)
+      - key: SUPABASE_URL
+        sync: false
+      # --- AI: free key from https://aistudio.google.com/apikey (works without it via a free fallback, but slower/weaker)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_TIMEOUT_SECONDS
+        value: "25"
+      # --- Optional: MongoDB Atlas connection string (Atlas > Network Access must allow Render). Empty = use PostgreSQL only.
+      - key: MONGODB_URI
+        sync: false
+databases:
+  - name: studify-db
+    plan: free

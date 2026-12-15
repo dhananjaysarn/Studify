@@ -1,0 +1,14 @@
+{
+  "name": "studify",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "doctor:ai": "node scripts/doctor.mjs --ai",
+    "check": "node scripts/check.mjs",
+    "check:fast": "node scripts/check.mjs --fast",
+    "test:e2e": "node scripts/check.mjs --e2e-only",
+    "push": "node scripts/push.mjs",
+    "verify": "node scripts/verify.mjs"
+  }
+}

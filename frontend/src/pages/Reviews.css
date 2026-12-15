@@ -1,0 +1,76 @@
+.reviews-page {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.reviews-page {
+  --review-accent: #7c3aed;
+  --review-accent-soft: rgba(124, 58, 237, 0.08);
+  --review-accent-border: rgba(124, 58, 237, 0.2);
+}
+
+.reviews-page .stat-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.reviews-page .stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--review-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.reviews-page .stat-card:hover::before {
+  transform: scaleX(1);
+}
+
+.reviews-page .rating-bar-fill {
+  background: linear-gradient(90deg, var(--review-accent), #a855f7);
+}
+
+.reviews-page .trend-line {
+  stroke: var(--review-accent);
+}
+
+.reviews-page .filter-chip.active {
+  background: var(--review-accent);
+  color: #fff;
+}
+
+.reviews-page .review-card:hover {
+  border-color: var(--review-accent-border);
+}
+
+.reviews-page .avatar-circle {
+  background: var(--review-accent-soft);
+  color: var(--review-accent);
+}
+
+.reviews-page .share-review-star {
+  color: var(--review-accent);
+}
+
+.reviews-page .section-title {
+  font-feature-settings: "cv01" 1, "cv02" 1;
+  letter-spacing: -0.02em;
+}
+
+.reviews-page .muted-text {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .reviews-page .stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .reviews-page .overview-grid {
+    grid-template-columns: 1fr;
+  }
+}

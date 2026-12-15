@@ -1,0 +1,10 @@
+# Optional local MongoDB (the app also works without it). Start:  docker compose up -d
+# Then put  MONGODB_URI=mongodb://127.0.0.1:27017  in backend/.env  (npm run dev also auto-detects it).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: [studify-mongo:/data/db]
+volumes:
+  studify-mongo:

@@ -1,0 +1,185 @@
+export type Cost = "Free" | "Paid" | "Freemium";
+export type Sector = "Government" | "Private" | "Open";
+export type Item = { cat: string; name: string; url?: string; desc: string; cost: Cost; sector: Sector; tags?: string[] };
+
+export const CATEGORIES: { id: string; label: string; icon: string; hint: string; ai: string }[] = [
+  { id: "courses", label: "Courses", icon: "🎓", hint: "Free and paid courses", ai: "Suggest the best free and paid courses for my course, semester and career goal. Give a short ordered learning path." },
+  { id: "scholarships", label: "Scholarships", icon: "💰", hint: "Government and private", ai: "Which scholarships (government and private) should I apply for based on my profile? Explain eligibility in simple points." },
+  { id: "tests", label: "Quiz & Test papers", icon: "📝", hint: "Practice and previous papers", ai: "Make me a quick 5-question quiz on my weakest subject and tell me where to find previous year papers." },
+  { id: "internships", label: "Internships", icon: "💼", hint: "Government and private", ai: "Which internships (government and private) fit my skills? Tell me how to prepare an application this week." },
+  { id: "competitions", label: "Competitions & Hackathons", icon: "🏆", hint: "Win, learn, get noticed", ai: "Which hackathons or competitions should I join this semester for my skills? Give me a 2-week prep plan." },
+  { id: "certifications", label: "Certifications", icon: "📜", hint: "Free and paid", ai: "Which certifications are worth it for my target role? Separate free from paid and give an order to do them." },
+  { id: "schemes", label: "Schemes", icon: "🏛️", hint: "Government and private schemes", ai: "Which government or private schemes can a student like me use (skills, startup, stipend, funding)? Explain simply." },
+  { id: "coding", label: "Coding & Practice", icon: "💻", hint: "Daily problem solving", ai: "Create a 30-day coding practice plan for me with topics per week and the best site for each." },
+  { id: "events", label: "Events & Workshops", icon: "📅", hint: "Meetups, bootcamps, communities", ai: "What kinds of events and workshops should I attend to grow in my field, and how do I find them near me?" },
+  { id: "abroad", label: "Study Abroad", icon: "✈️", hint: "Free and paid routes", ai: "Explain study-abroad options for me: fully funded scholarships vs self-funded, exams needed and a timeline." },
+  { id: "projects", label: "Project Ideas", icon: "🛠️", hint: "Build your portfolio", ai: "Suggest 5 portfolio project ideas matching my skills, with tech stack and a week-by-week plan for one of them." },
+  { id: "tools", label: "Student Tools", icon: "🧰", hint: "Free and paid", ai: "Recommend the best free student tools for notes, coding, design and research that fit my course." },
+  { id: "mentorship", label: "Mentorship", icon: "🤝", hint: "Free and paid mentors", ai: "How do I find and approach a mentor in my field? Give me a short message template I can send." },
+];
+
+const i = (cat: string, name: string, url: string | undefined, desc: string, cost: Cost, sector: Sector, tags: string[] = []): Item => ({ cat, name, url, desc, cost, sector, tags });
+
+export const CATALOG: Item[] = [
+  // ---- Courses
+  i("courses", "NPTEL", "https://nptel.ac.in", "IIT/IISc video courses with optional proctored certificate exam.", "Free", "Government", ["engineering", "certificate"]),
+  i("courses", "SWAYAM", "https://swayam.gov.in", "Government MOOC platform with credit-transfer courses.", "Free", "Government", ["MOOC"]),
+  i("courses", "Skill India Digital", "https://skillindiadigital.gov.in", "Government skilling courses and training hub.", "Free", "Government", ["skills"]),
+  i("courses", "freeCodeCamp", "https://www.freecodecamp.org", "Full web development, data and ML curriculum with projects.", "Free", "Open", ["web", "python"]),
+  i("courses", "Harvard CS50", "https://cs50.harvard.edu/x", "The famous intro to computer science, free to audit.", "Free", "Open", ["CS basics"]),
+  i("courses", "Khan Academy", "https://www.khanacademy.org", "Maths, science, computing and exam prep from basics.", "Free", "Open", ["maths", "science"]),
+  i("courses", "MIT OpenCourseWare", "https://ocw.mit.edu", "Real MIT lecture notes, videos and assignments.", "Free", "Open", ["university"]),
+  i("courses", "Coursera", "https://www.coursera.org", "University and company courses. Free to audit, pay for certificate.", "Freemium", "Private", ["certificate"]),
+  i("courses", "edX", "https://www.edx.org", "Courses from top universities. Audit free, certificate paid.", "Freemium", "Private", ["university"]),
+  i("courses", "Udemy", "https://www.udemy.com", "Huge marketplace of practical courses, usually cheap on sale.", "Paid", "Private", ["practical"]),
+  i("courses", "Scaler Topics", "https://www.scaler.com/topics", "Free tutorials on DSA, SQL, system design and more.", "Free", "Private", ["DSA"]),
+  i("courses", "Great Learning Academy", "https://www.mygreatlearning.com/academy", "Free short courses with certificates in tech and business.", "Free", "Private", ["certificate"]),
+
+  // ---- Scholarships
+  i("scholarships", "National Scholarship Portal", "https://scholarships.gov.in", "One portal for central and state government scholarships.", "Free", "Government", ["India", "apply online"]),
+  i("scholarships", "AICTE Student Schemes", "https://www.aicte-india.org/schemes/students-development-schemes", "Pragati, Saksham and other technical-education scholarships.", "Free", "Government", ["engineering", "diploma"]),
+  i("scholarships", "INSPIRE Scholarship (DST)", "https://online-inspire.gov.in", "Scholarship for top students pursuing natural and basic sciences.", "Free", "Government", ["science"]),
+  i("scholarships", "Buddy4Study", "https://www.buddy4study.com", "Searchable list of private and government scholarships with deadlines.", "Free", "Private", ["search"]),
+  i("scholarships", "Tata Trusts", "https://www.tatatrusts.org", "Education grants and scholarships by Tata Trusts.", "Free", "Private", ["foundation"]),
+  i("scholarships", "Reliance Foundation Scholarships", "https://www.reliancefoundation.org", "Undergraduate and postgraduate scholarships.", "Free", "Private", ["UG", "PG"]),
+  i("scholarships", "Aditya Birla Scholarship", "https://www.adityabirlascholars.net", "Merit scholarship for top institutes.", "Free", "Private", ["merit"]),
+  i("scholarships", "Google Scholarships", "https://buildyourfuture.withgoogle.com/scholarships", "Google scholarships for students in tech.", "Free", "Private", ["tech"]),
+  i("scholarships", "Foundation for Excellence", "https://www.ffe.org", "Scholarships and mentoring for talented, needy engineering and medical students.", "Free", "Private", ["need-based"]),
+
+  // ---- Quiz & test papers
+  i("tests", "MSBTE Question Papers", "https://msbte.org.in", "Official syllabus, model answers and previous papers (Maharashtra diploma).", "Free", "Government", ["diploma", "papers"]),
+  i("tests", "CBSE Sample Papers", "https://cbseacademic.nic.in", "Official sample and previous papers for Class 9-12.", "Free", "Government", ["school"]),
+  i("tests", "NTA (JEE, CUET, UGC NET)", "https://nta.ac.in", "Official mock tests and past papers of national entrance exams.", "Free", "Government", ["entrance"]),
+  i("tests", "NPTEL Assignments", "https://nptel.ac.in", "Weekly assignments and exam practice inside every course.", "Free", "Government", ["practice"]),
+  i("tests", "GeeksforGeeks Quizzes", "https://www.geeksforgeeks.org/quizzes", "CS subject-wise MCQs and company-style quizzes.", "Free", "Private", ["MCQ", "CS"]),
+  i("tests", "Sanfoundry MCQs", "https://www.sanfoundry.com", "Thousands of engineering MCQs by subject.", "Free", "Private", ["MCQ"]),
+  i("tests", "Testbook", "https://testbook.com", "Mock tests for government and entrance exams.", "Freemium", "Private", ["mock tests"]),
+  i("tests", "Quizlet", "https://quizlet.com", "Make or find flashcards and quizzes on any topic.", "Freemium", "Private", ["flashcards"]),
+  i("tests", "Studify Exam Mode", "/learn", "AI builds an exam paper for any subject inside Studify.", "Free", "Open", ["AI", "in-app"]),
+
+  // ---- Internships
+  i("internships", "PM Internship Scheme", "https://pminternship.mca.gov.in", "Government scheme with paid internships in top companies.", "Free", "Government", ["stipend"]),
+  i("internships", "AICTE Internship Portal", "https://internship.aicte-india.org", "Government portal connecting students with verified internships.", "Free", "Government", ["verified"]),
+  i("internships", "National Career Service", "https://www.ncs.gov.in", "Government job and internship portal.", "Free", "Government", ["jobs"]),
+  i("internships", "NITI Aayog Internship", "https://www.niti.gov.in/internship", "Policy internships at NITI Aayog.", "Free", "Government", ["policy"]),
+  i("internships", "DRDO Internships", "https://www.drdo.gov.in", "Research and training internships in DRDO labs (see Careers/Training).", "Free", "Government", ["research"]),
+  i("internships", "Internshala", "https://internshala.com", "India's biggest internship board with trainings.", "Freemium", "Private", ["India"]),
+  i("internships", "Unstop", "https://unstop.com", "Internships, jobs and competitions in one place.", "Free", "Private", ["India"]),
+  i("internships", "LinkedIn Jobs", "https://www.linkedin.com/jobs", "Search internships and message recruiters directly.", "Freemium", "Private", ["network"]),
+  i("internships", "Wellfound (AngelList)", "https://wellfound.com", "Startup internships and jobs.", "Free", "Private", ["startups"]),
+  i("internships", "Google Students", "https://careers.google.com/students", "Internships and student programs at Google.", "Free", "Private", ["big tech"]),
+  i("internships", "Microsoft Students", "https://careers.microsoft.com/students", "Internships and early-career roles at Microsoft.", "Free", "Private", ["big tech"]),
+
+  // ---- Competitions & hackathons
+  i("competitions", "Smart India Hackathon", "https://www.sih.gov.in", "Government's national hackathon solving real problem statements.", "Free", "Government", ["India", "team"]),
+  i("competitions", "Atal Innovation Mission", "https://aim.gov.in", "Innovation challenges and startup programs by NITI Aayog.", "Free", "Government", ["innovation"]),
+  i("competitions", "Devpost", "https://devpost.com/hackathons", "Find online hackathons worldwide.", "Free", "Private", ["online"]),
+  i("competitions", "Devfolio", "https://devfolio.co/hackathons", "Popular Indian hackathon platform.", "Free", "Private", ["India"]),
+  i("competitions", "Major League Hacking", "https://mlh.io", "Student hackathon league with global events.", "Free", "Open", ["students"]),
+  i("competitions", "Unstop Competitions", "https://unstop.com/competitions", "Hackathons, case studies, quizzes and more.", "Free", "Private", ["India"]),
+  i("competitions", "Kaggle Competitions", "https://www.kaggle.com/competitions", "Data science and ML competitions with prizes.", "Free", "Private", ["ML"]),
+  i("competitions", "Google Summer of Code", "https://summerofcode.withgoogle.com", "Paid open-source contribution program for students.", "Free", "Private", ["open source", "stipend"]),
+  i("competitions", "ICPC", "https://icpc.global", "World's largest programming contest for university teams.", "Free", "Open", ["coding"]),
+  i("competitions", "HackerEarth Challenges", "https://www.hackerearth.com/challenges", "Hackathons and coding challenges with hiring links.", "Free", "Private", ["hiring"]),
+
+  // ---- Certifications
+  i("certifications", "Microsoft Learn", "https://learn.microsoft.com", "Free learning paths. Certification exams are paid.", "Freemium", "Private", ["cloud", "AI"]),
+  i("certifications", "freeCodeCamp Certificates", "https://www.freecodecamp.org/learn", "Free certificates after finishing project-based courses.", "Free", "Open", ["web"]),
+  i("certifications", "Kaggle Learn", "https://www.kaggle.com/learn", "Short free courses with certificates in Python, ML, SQL.", "Free", "Private", ["data"]),
+  i("certifications", "Hugging Face Course", "https://huggingface.co/learn", "Free NLP, LLM and agents courses.", "Free", "Private", ["AI"]),
+  i("certifications", "Cisco Networking Academy", "https://www.netacad.com", "Free networking and cybersecurity courses with badges.", "Free", "Private", ["networking"]),
+  i("certifications", "NPTEL Certification", "https://nptel.ac.in/courses", "Low-fee proctored exams give IIT-backed certificates.", "Paid", "Government", ["low fee"]),
+  i("certifications", "AWS Skill Builder & Certification", "https://aws.amazon.com/certification", "Free training, paid certification exams.", "Freemium", "Private", ["cloud"]),
+  i("certifications", "Google Cloud Certifications", "https://cloud.google.com/learn/certification", "Cloud certifications with free skill badges.", "Freemium", "Private", ["cloud"]),
+  i("certifications", "Oracle University", "https://education.oracle.com", "Java, database and cloud certifications.", "Paid", "Private", ["Java", "SQL"]),
+  i("certifications", "CompTIA", "https://www.comptia.org/certifications", "A+, Network+, Security+ entry-level IT certifications.", "Paid", "Private", ["IT"]),
+
+  // ---- Schemes
+  i("schemes", "Skill India (PMKVY)", "https://www.skillindia.gov.in", "Government skill training and certification schemes.", "Free", "Government", ["skills"]),
+  i("schemes", "Startup India", "https://www.startupindia.gov.in", "Recognition, funding and learning for student founders.", "Free", "Government", ["startup"]),
+  i("schemes", "Digital India", "https://www.digitalindia.gov.in", "Digital programs, e-learning and services.", "Free", "Government", ["digital"]),
+  i("schemes", "Atal Tinkering Labs / AIM", "https://aim.gov.in", "Innovation and incubation support schemes.", "Free", "Government", ["innovation"]),
+  i("schemes", "MUDRA Loans", "https://www.mudra.org.in", "Government-backed small business loans.", "Paid", "Government", ["loans"]),
+  i("schemes", "GitHub Student Developer Pack", "https://education.github.com/pack", "Free tools, cloud credits and courses for verified students.", "Free", "Private", ["tools", "credits"]),
+  i("schemes", "Google for Startups", "https://startup.google.com", "Programs, credits and mentoring for early startups.", "Free", "Private", ["startup"]),
+  i("schemes", "AWS Activate", "https://aws.amazon.com/startups/credits", "Cloud credits for startups and student founders.", "Free", "Private", ["credits"]),
+  i("schemes", "Tata STRIVE", "https://www.tatastrive.com", "Skilling programs by Tata for youth.", "Free", "Private", ["skills"]),
+
+  // ---- Coding & practice
+  i("coding", "LeetCode", "https://leetcode.com", "Interview-style problems, contests and company tags.", "Freemium", "Private", ["DSA", "interviews"]),
+  i("coding", "HackerRank", "https://www.hackerrank.com", "Practice by language and domain; company assessments.", "Free", "Private", ["practice"]),
+  i("coding", "CodeChef", "https://www.codechef.com", "Indian competitive programming platform with monthly contests.", "Free", "Private", ["contests"]),
+  i("coding", "Codeforces", "https://codeforces.com", "Weekly rated contests and a huge problem archive.", "Free", "Private", ["competitive"]),
+  i("coding", "GeeksforGeeks Practice", "https://practice.geeksforgeeks.org", "Topic-wise DSA practice with explanations.", "Free", "Private", ["DSA"]),
+  i("coding", "NeetCode", "https://neetcode.io", "Curated roadmaps and video solutions.", "Free", "Private", ["roadmap"]),
+  i("coding", "CSES Problem Set", "https://cses.fi/problemset", "Classic algorithm problems for serious practice.", "Free", "Open", ["algorithms"]),
+  i("coding", "Exercism", "https://exercism.org", "Free language tracks with mentor feedback.", "Free", "Open", ["mentored"]),
+  i("coding", "Codewars", "https://www.codewars.com", "Small kata challenges to sharpen a language.", "Free", "Private", ["katas"]),
+  i("coding", "The Odin Project", "https://www.theodinproject.com", "Free full-stack web development path.", "Free", "Open", ["web"]),
+  i("coding", "Frontend Mentor", "https://www.frontendmentor.io", "Real UI challenges to build portfolio pieces.", "Freemium", "Private", ["frontend"]),
+
+  // ---- Events & workshops
+  i("events", "Unstop Events", "https://unstop.com/events", "Workshops, webinars, fests and conferences.", "Free", "Private", ["India"]),
+  i("events", "Google Developer Groups", "https://gdg.community.dev", "Local developer meetups and DevFests.", "Free", "Private", ["community"]),
+  i("events", "Meetup", "https://www.meetup.com", "Find tech and career meetups near you.", "Freemium", "Private", ["local"]),
+  i("events", "Commudle", "https://www.commudle.com", "Indian developer communities and events.", "Free", "Open", ["India"]),
+  i("events", "FOSS United", "https://fossunited.org", "Open-source events and meetups across India.", "Free", "Open", ["open source"]),
+  i("events", "Hacktoberfest", "https://hacktoberfest.com", "Annual October open-source contribution event.", "Free", "Private", ["open source"]),
+  i("events", "AWS Educate", "https://aws.amazon.com/education/awseducate", "Student cloud workshops and credentials.", "Free", "Private", ["cloud"]),
+  i("events", "Microsoft Reactor", "https://developer.microsoft.com/reactor", "Free live workshops and webinars.", "Free", "Private", ["webinars"]),
+  i("events", "Eventbrite", "https://www.eventbrite.com", "Paid and free workshops, bootcamps and talks.", "Freemium", "Private", ["bootcamps"]),
+
+  // ---- Study abroad
+  i("abroad", "Fulbright-Nehru (USIEF)", "https://www.usief.org.in", "Fully funded US study and research fellowships for Indians.", "Free", "Government", ["USA", "funded"]),
+  i("abroad", "Chevening (UK)", "https://www.chevening.org", "UK government fully funded master's scholarship.", "Free", "Government", ["UK", "funded"]),
+  i("abroad", "DAAD (Germany)", "https://www.daad.de/en", "German scholarships; many public universities have no tuition.", "Free", "Government", ["Germany", "funded"]),
+  i("abroad", "Erasmus Mundus (EU)", "https://erasmus-plus.ec.europa.eu", "EU joint master's programmes with scholarships.", "Free", "Government", ["Europe", "funded"]),
+  i("abroad", "Commonwealth Scholarships (UK)", "https://cscuk.fcdo.gov.uk", "Funded study in the UK for Commonwealth citizens.", "Free", "Government", ["UK", "funded"]),
+  i("abroad", "EducationUSA", "https://educationusa.state.gov", "Official US guidance on applying to American universities.", "Free", "Government", ["USA", "guidance"]),
+  i("abroad", "Study in Canada", "https://www.educanada.ca", "Official portal for studying in Canada.", "Free", "Government", ["Canada"]),
+  i("abroad", "Study Australia", "https://www.studyaustralia.gov.au", "Official portal for studying in Australia.", "Free", "Government", ["Australia"]),
+  i("abroad", "Study in Germany", "https://www.study-in-germany.de", "Official guide to programmes, costs and visas.", "Free", "Government", ["Germany"]),
+  i("abroad", "IDP Education", "https://www.idp.com", "Counselling and applications (service fees may apply). Also IELTS.", "Paid", "Private", ["IELTS", "counselling"]),
+  i("abroad", "Mastersportals / Bachelorsportal", "https://www.mastersportal.com", "Search programmes and scholarships worldwide.", "Free", "Private", ["search"]),
+
+  // ---- Project ideas (no link: tap "Plan with AI")
+  i("projects", "Attendance tracker with bunk calculator", undefined, "Track attendance per subject and tell how many classes you can still miss. Tech: React, Django, SQLite.", "Free", "Open", ["beginner", "full-stack"]),
+  i("projects", "College events & notices app", undefined, "One feed for notices, events and deadlines with reminders. Tech: React Native or PWA, Firebase.", "Free", "Open", ["intermediate", "mobile"]),
+  i("projects", "AI resume & ATS score checker", undefined, "Upload a resume, get an ATS score and fixes. Tech: Python, LLM API, React.", "Free", "Open", ["AI", "intermediate"]),
+  i("projects", "Study group planner", undefined, "Create groups, schedule sessions, share notes and chat. Tech: React, Node, MongoDB, Socket.io.", "Free", "Open", ["full-stack"]),
+  i("projects", "Hostel expense splitter", undefined, "Split bills, track who owes whom, settle up. Tech: React, Express, MongoDB.", "Free", "Open", ["beginner"]),
+  i("projects", "Plant disease detector", undefined, "Photo of a leaf to predicted disease and cure. Tech: Python, TensorFlow/PyTorch, Flask.", "Free", "Open", ["ML", "advanced"]),
+  i("projects", "Smart notes summariser", undefined, "Paste or upload notes and get summaries, flashcards and quizzes. Tech: Python, LLM API.", "Free", "Open", ["AI", "beginner"]),
+  i("projects", "Campus lost & found", undefined, "Post found items with photos and match to lost reports. Tech: React, Django, image uploads.", "Free", "Open", ["beginner"]),
+  i("projects", "Placement preparation tracker", undefined, "Track DSA topics, mock interviews and company deadlines. Tech: React, Django.", "Free", "Open", ["intermediate"]),
+  i("projects", "Real-time doubt-solving chat", undefined, "Students ask doubts, seniors answer with files and upvotes. Tech: WebSockets, MongoDB.", "Free", "Open", ["advanced"]),
+  i("projects", "Build Your Own X (ideas list)", "https://github.com/codecrafters-io/build-your-own-x", "Guides to rebuild a database, Git, a shell, a browser and more.", "Free", "Open", ["advanced", "deep learning"]),
+  i("projects", "Project-based learning (list)", "https://github.com/practical-tutorials/project-based-learning", "Curated tutorials to learn by building real projects.", "Free", "Open", ["all levels"]),
+  i("projects", "Good First Issues", "https://goodfirstissue.dev", "Beginner-friendly open-source issues to contribute to.", "Free", "Open", ["open source"]),
+
+  // ---- Student tools
+  i("tools", "GitHub Student Developer Pack", "https://education.github.com/pack", "Dozens of free pro tools and credits for students.", "Free", "Private", ["bundle"]),
+  i("tools", "Notion for Education", "https://www.notion.com/product/notion-for-education", "Notes, planners and wikis; free education plan.", "Freemium", "Private", ["notes"]),
+  i("tools", "Obsidian", "https://obsidian.md", "Local-first markdown notes with linking.", "Free", "Private", ["notes"]),
+  i("tools", "Zotero", "https://www.zotero.org", "Collect and cite research papers.", "Free", "Open", ["research"]),
+  i("tools", "Overleaf", "https://www.overleaf.com", "Online LaTeX editor for reports and papers.", "Freemium", "Private", ["writing"]),
+  i("tools", "Canva for Education", "https://www.canva.com/education", "Posters, slides and graphics.", "Freemium", "Private", ["design"]),
+  i("tools", "Figma for Education", "https://www.figma.com/education", "UI design; free for students.", "Free", "Private", ["design"]),
+  i("tools", "JetBrains Student License", "https://www.jetbrains.com/community/education", "Free IDEs for verified students.", "Free", "Private", ["IDE"]),
+  i("tools", "Anki", "https://apps.ankiweb.net", "Spaced-repetition flashcards.", "Free", "Open", ["memory"]),
+  i("tools", "diagrams.net (draw.io)", "https://www.diagrams.net", "Free diagrams and flowcharts.", "Free", "Open", ["diagrams"]),
+  i("tools", "Desmos", "https://www.desmos.com", "Graphing calculator and geometry tools.", "Free", "Private", ["maths"]),
+  i("tools", "Grammarly", "https://www.grammarly.com", "Writing checker. Free basic, paid advanced.", "Freemium", "Private", ["writing"]),
+  i("tools", "Microsoft 365 Education", "https://www.microsoft.com/en-in/education", "Word, Excel, PowerPoint via many colleges.", "Freemium", "Private", ["office"]),
+
+  // ---- Mentorship
+  i("mentorship", "ADPList", "https://adplist.org", "Free 1:1 mentoring sessions with industry experts.", "Free", "Open", ["design", "product", "tech"]),
+  i("mentorship", "Topmate", "https://topmate.io", "Book calls with professionals; many free, some paid.", "Freemium", "Private", ["India"]),
+  i("mentorship", "Atal Mentor India (AIM)", "https://aim.gov.in", "Government mentoring for innovators and young founders.", "Free", "Government", ["innovation"]),
+  i("mentorship", "Hack Club", "https://hackclub.com", "Teen/student coding community with mentors and grants.", "Free", "Open", ["community"]),
+  i("mentorship", "Outreachy", "https://www.outreachy.org", "Paid, mentored open-source internships for underrepresented groups.", "Free", "Open", ["stipend", "open source"]),
+  i("mentorship", "Google Summer of Code Mentors", "https://summerofcode.withgoogle.com", "Work with open-source mentors for a summer.", "Free", "Private", ["open source"]),
+  i("mentorship", "MentorCruise", "https://mentorcruise.com", "Long-term paid mentorship with vetted mentors.", "Paid", "Private", ["career"]),
+  i("mentorship", "Codementor", "https://www.codementor.io", "Paid live help from developers.", "Paid", "Private", ["code help"]),
+  i("mentorship", "LinkedIn (alumni outreach)", "https://www.linkedin.com", "Message college alumni politely for 15-minute chats.", "Free", "Private", ["networking"]),
+];
