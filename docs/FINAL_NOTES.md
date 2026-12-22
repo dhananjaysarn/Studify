@@ -77,6 +77,45 @@ attendance, results, assignments, roadmap, notes, materials, exams, notification
 applications, career profile/resume, profile, study groups, reviews, contact form, opportunity save/unsave.
 Needs your keys / internet (not testable offline): AI Brain / AI tools (Gemini key), Live feeds/jobs, Supabase login.
 
+## AI never goes down (added Dec 17)
+- Set any of NVIDIA_API_KEY, GROQ_API_KEY, CEREBRAS_API_KEY, OPENROUTER_API_KEY (free keys) on Render. Each switches on by itself
+  and is a backup for the others, then AI_COMPAT_*, then Gemini, then the keyless fallback. URLs may be the base URL or the full endpoint.
+- If a provider fails the next starts at once; if it is only slow, the next starts in parallel after AI_HEDGE_SECONDS (4) and the first
+  answer wins. Order: AI_PROVIDER_ORDER (default nvidia,groq,cerebras,openrouter,compat,gemini,free). `python manage.py check_ai` tests each one.
+- /files/ (and every other MongoDB read) now falls back to PostgreSQL if Atlas errors, instead of returning HTTP 500.
+- Vibe Tester defects (single readable H1, security headers, robots.txt, sitemap.xml, Open Graph + canonical, real 404, favicon) are fixed and verified in the built output.
+
+## AI deep check (Dec 19)
+- Simulated failures through the real endpoints (fake providers): dead provider (404) -> backup answers in 0.2s; slow provider (8s) -> backup answers
+  after the 1s hedge; empty answer -> next provider; everything down -> clean 503 and no orphan chats or duplicate questions; an answer wrapped in
+  prose + ```json fences is still parsed; a failed provider is skipped for its cooldown (0.01s on the next call).
+- Answers are capped with max_tokens (AI_MAX_TOKENS, default 2048) so long study plans are not cut mid-JSON, and each provider may take up to 30s
+  (AI_COMPAT_TIMEOUT_SECONDS) because the answer arrives only when complete; the 4s parallel hedge keeps students from waiting on a slow one.
+- Photo doubts only go to providers that can read images (set <NAME>_VISION_MODEL to enable one); a photo failure never puts text chat on cooldown.
+- gunicorn runs 2 workers x 8 threads so waiting on AI never blocks page loads. Tests: backend 207, frontend 54, browser 24 (5 AI) all pass.
+
+## Installable web app (added Dec 19)
+- "Install app" button in the public navbar (icon only on phones) and the dashboard top bar. One tap opens the browser's install window;
+  browsers without one (iPhone Safari, Firefox) get a 3-step "Add to Home Screen" dialog. The button hides itself once Studify runs as an app.
+- manifest.webmanifest + 192/512/maskable icons + shortcuts (Dashboard, AI Brain, Connect), standalone window, theme colour, iOS tags.
+- sw.js: caches the whole built app on first visit (opens offline, new build = new cache, old one deleted), offline.html when a page cannot load,
+  never caches /api/ or videos. The chat-alert push code is unchanged. Registered only in the built site (not in `npm run dev`).
+- Verified in real Chromium: no installability errors, service worker active, native install prompt path, help dialog, offline home and offline
+  /about (a page never opened before), no horizontal scroll at 360/375/414px. 41 frontend unit tests pass.
+- To force every device to refresh its cache, change anything in the build (the cache name is a hash of the built files).
+
+## AI deep check (Dec 19)
+Live logs showed about 4 of 9 AI chats failing (503). Causes found and fixed:
+- One provider was tried at a time, Gemini first (10-25 s, often timing out). Now a backup starts in parallel after 4 s, or at once on failure.
+- 12 s limit per provider was too short for long answers (hosts send the whole answer at once). Now 30 s, covered by the parallel backup, plus an output limit (AI_MAX_TOKENS, 2048) so answers and JSON tools are not cut in half.
+- 2 gunicorn workers each blocked by one waiting AI request: other pages stalled. Now 2 workers x 8 threads.
+- Browser gave up after 30 s while the server was still working. AI calls now get 75 s, retry once on a quick 503/timeout/server-waking, and the message says what happened (too fast / too slow / offline / busy).
+- A failed answer left the student's question and an empty chat behind, so retries duplicated questions. Now a failed attempt leaves nothing.
+- Study tools showed raw text when a model added a sentence around its JSON. The JSON is now found anywhere in the reply.
+- A failed photo question put the text chat on cooldown and text-only models were sent photos. Photo and text cooldowns are separate; only vision-capable providers get photos (set <NAME>_VISION_MODEL to enable more).
+- Reduced-motion users now see the hero words instantly (also fixed a flaky accessibility test).
+Tests: backend 206, frontend 54, browser e2e 24 (includes a real browser -> Django -> broken provider -> backup provider run, and real HTTP failover tests).
+
 ## Notes
 - backend/.env, db.sqlite3, node_modules, .venv, dist and .git are NOT in this zip (they were most of the old 113 MB).
 - Leftover demo/mock-data code paths (data/mockData.ts, api.isMockMode) are still in the source. They are unused when VITE_API_URL is set; removing them is a good future cleanup.

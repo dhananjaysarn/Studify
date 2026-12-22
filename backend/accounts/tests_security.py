@@ -50,6 +50,16 @@ class SupabaseAuthTests(APITestCase):
         self.me(claims("evil", "v@x.com", provider="github", email_verified=False))
         self.assertFalse(ExternalIdentity.objects.filter(user__username="victim").exists())
 
+    def test_email_signup_without_a_verification_flag_is_refused(self):
+        c = claims("u3", "c@x.com", provider="email")
+        del c["user_metadata"]["email_verified"]
+        self.assertEqual(self.me(c).status_code, 401)
+        User.objects.create_user("victim2", email="v2@x.com", password="pw12345678")
+        c2 = claims("evil2", "v2@x.com", provider="email")
+        del c2["user_metadata"]["email_verified"]
+        self.me(c2)
+        self.assertFalse(ExternalIdentity.objects.filter(user__username="victim2").exists())
+
     def test_legacy_login_still_works_and_anonymous_is_401(self):
         self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 401)
         reg = self.client.post("/api/v1/auth/register/", {"name": "Old", "email": "old@x.com", "password": "StrongPass#123"}, format="json")
@@ -135,3 +145,27 @@ class PrivilegedMfaAndRoleTests(APITestCase):
         self.assertFalse(boss.has_usable_password())
         with self.assertRaises(CommandError):
             call_command("bootstrap_super_admin", email="other@x.com")
+
+
+class ForgedAddressTests(APITestCase):
+    """A caller must not be able to dodge the sign-in lockout by inventing a new X-Forwarded-For on every try."""
+
+    def attempt(self, forwarded):
+        return self.client.post("/api/v1/auth/login/", {"email": self.email, "password": "wrong-password"}, format="json", HTTP_X_FORWARDED_FOR=forwarded)
+
+    def setUp(self):
+        import uuid
+        self.email = f"t-{uuid.uuid4().hex[:10]}@x.com"  # unique per test: counters live in a cache that other test workers may share
+        User.objects.create_user("t" + self.email[2:8], email=self.email, password="RightPass#123")
+
+    @override_settings(TRUSTED_PROXY_COUNT=0)
+    def test_forged_header_is_ignored_when_no_proxy_is_trusted(self):
+        codes = [self.attempt(f"10.0.0.{i}").status_code for i in range(7)]
+        self.assertEqual(codes[:5], [400] * 5)
+        self.assertEqual(codes[5:], [429, 429])
+
+    @override_settings(TRUSTED_PROXY_COUNT=1)
+    def test_only_the_entry_added_by_our_proxy_counts(self):
+        codes = [self.attempt(f"{i}.{i}.{i}.{i}, 203.0.113.9").status_code for i in range(7)]  # attacker varies the left side, our proxy appends the real address
+        self.assertEqual(codes[:5], [400] * 5)
+        self.assertEqual(codes[5], 429)

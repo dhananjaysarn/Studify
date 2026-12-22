@@ -55,16 +55,16 @@ class TeamProjectSerializer(serializers.ModelSerializer):
         return "owner" if obj.student_id == self.context["request"].user.id else "member"
 
     def get_member_count(self, obj):
-        return obj.members.count() + 1
+        return len(obj.members.all()) + 1
 
     def get_task_total(self, obj):
-        return obj.team_tasks.count()
+        return len(obj.team_tasks.all())
 
     def get_task_done(self, obj):
-        return obj.team_tasks.filter(status="done").count()
+        return sum(t.status == "done" for t in obj.team_tasks.all())
 
     def get_milestone_total(self, obj):
-        return obj.team_milestones.count()
+        return len(obj.team_milestones.all())
 
     def get_progress(self, obj):
         total = self.get_task_total(obj)
@@ -81,10 +81,10 @@ class MilestoneSerializer(ProjectAccessMixin, serializers.ModelSerializer):
         read_only_fields = ("id", "task_total", "task_done")
 
     def get_task_total(self, obj):
-        return obj.tasks.count()
+        return len(obj.tasks.all())
 
     def get_task_done(self, obj):
-        return obj.tasks.filter(status="done").count()
+        return sum(t.status == "done" for t in obj.tasks.all())
 
     def validate_title(self, value):
         value = value.strip()

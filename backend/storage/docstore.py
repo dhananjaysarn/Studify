@@ -104,6 +104,11 @@ def put(owner, collection: str, data: dict, key: str = "", ttl_seconds: int = 0)
     return doc_id
 
 
+def _mongo_down(exc: Exception):
+    log.warning("MongoDB call failed, using PostgreSQL only for now: %s", exc)
+    _health.update(at=time.time(), ok=False)
+
+
 def _delete_raw(doc_id: str, where: str):
     if where == "mongo" and get_mongo_client() is not None:
         _mongo().delete_one({"_id": doc_id})
@@ -119,11 +124,14 @@ def _rows(owner, collection, match=None, key=None, limit=50):
         if key:
             q["key"] = key
         light = {"data.b64": 0} if collection in ("files", "chatfile") else None
-        for r in _mongo().find(q, light).sort("created_at", -1).limit(limit):
-            r["created_at"], exp = _aware(r.get("created_at")), _aware(r.get("expires_at"))
-            if not exp or exp > now:
-                r["_sort_seq"] = str(r["_id"])
-                out.append(r)
+        try:
+            for r in _mongo().find(q, light).sort("created_at", -1).limit(limit):
+                r["created_at"], exp = _aware(r.get("created_at")), _aware(r.get("expires_at"))
+                if not exp or exp > now:
+                    r["_sort_seq"] = str(r["_id"])
+                    out.append(r)
+        except Exception as exc:  # noqa: BLE001 - a MongoDB outage must never turn into an HTTP 500
+            _mongo_down(exc)
     qs = PgDocument.objects.filter(owner_id=oid, collection=collection)
     if key:
         qs = qs.filter(key=key)
@@ -146,10 +154,13 @@ def get_one(owner, collection, doc_id):
     """Direct lookup of one document (no scanning). Used for large file documents."""
     oid = _owner(owner)
     if get_mongo_client() is not None and mongo_ok():
-        r = _mongo().find_one({"_id": doc_id, "owner": oid, "collection": collection})
-        if r:
-            r["created_at"] = _aware(r.get("created_at"))
-            return _shape(r)
+        try:
+            r = _mongo().find_one({"_id": doc_id, "owner": oid, "collection": collection})
+            if r:
+                r["created_at"] = _aware(r.get("created_at"))
+                return _shape(r)
+        except Exception as exc:  # noqa: BLE001
+            _mongo_down(exc)
     r = PgDocument.objects.filter(doc_id=doc_id, owner_id=oid, collection=collection).first()
     return _shape({"doc_id": r.doc_id, "data": r.data, "key": r.key, "created_at": r.created_at}) if r else None
 
@@ -167,7 +178,10 @@ def update(owner, collection, doc_id, data: dict) -> bool:
     """Replace the data of one existing, non-indexed document (used for edited chat messages)."""
     oid, done = _owner(owner), False
     if get_mongo_client() is not None and mongo_ok():
-        done = _mongo().update_one({"_id": doc_id, "owner": oid, "collection": collection}, {"$set": {"data": data}}).matched_count > 0
+        try:
+            done = _mongo().update_one({"_id": doc_id, "owner": oid, "collection": collection}, {"$set": {"data": data}}).matched_count > 0
+        except Exception as exc:  # noqa: BLE001
+            _mongo_down(exc)
     return PgDocument.objects.filter(doc_id=doc_id, owner_id=oid, collection=collection).update(data=data) > 0 or done
 
 
@@ -201,6 +215,43 @@ def purge_owner(owner_id: int):
     if get_mongo_client() is not None and mongo_ok():
         _mongo().delete_many({"owner": int(owner_id)})
     PgDocument.objects.filter(owner_id=owner_id).delete()
+
+
+ERASE = "pending_erase"  # remembered while MongoDB is unreachable
+
+
+def _erase_chat(user_id: int):
+    """The person's chat messages, their attachments, and quotes of those messages in other people's replies."""
+    from connect.views import drop_chat_file
+
+    mongo_up = get_mongo_client() is not None and mongo_ok()
+    mine = {r.doc_id: r.data for r in PgDocument.objects.filter(collection="chat", data__sender=user_id)}
+    if mongo_up:
+        mine.update({r["_id"]: r["data"] for r in _mongo().find({"collection": "chat", "data.sender": user_id})})
+    for data in mine.values():
+        if data.get("file"):
+            drop_chat_file(data["file"].get("id"))
+    PgDocument.objects.filter(doc_id__in=mine).delete()
+    quoting = list(PgDocument.objects.filter(collection="chat", data__reply__id__in=list(mine)))
+    for row in quoting:
+        row.data["reply"] = None
+        row.save(update_fields=["data"])
+    if mongo_up:
+        _mongo().delete_many({"_id": {"$in": list(mine)}})
+        _mongo().update_many({"collection": "chat", "data.reply.id": {"$in": list(mine)}}, {"$set": {"data.reply": None}})
+
+
+def erase_user(user_id: int):
+    """Remove everything stored for a deleted account. If MongoDB is down, `sync_storage` finishes the job later."""
+    try:
+        _erase_chat(user_id)
+        purge_owner(user_id)
+        done = get_mongo_client() is None or mongo_ok()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Erasing user %s is incomplete: %s", user_id, type(exc).__name__)
+        done = False
+    if not done:
+        PgDocument.objects.create(doc_id=uuid.uuid4().hex, owner_id=0, collection=ERASE, data={"user": user_id})
 
 
 def health() -> dict:
@@ -264,7 +315,11 @@ def sync_storage() -> int:
     if get_mongo_client() is None or not mongo_ok(force=True):
         return 0
     moved = 0
-    for r in PgDocument.objects.all():
+    for row in list(PgDocument.objects.filter(collection=ERASE)):
+        user_id = row.data["user"]
+        row.delete()
+        erase_user(user_id)  # writes a new reminder if it fails again
+    for r in PgDocument.objects.exclude(collection=ERASE):
         doc = {"_id": r.doc_id, "doc_id": r.doc_id, "owner": r.owner_id, "collection": r.collection, "key": r.key, "data": r.data, "created_at": r.created_at}
         if r.expires_at:
             doc["expires_at"] = r.expires_at

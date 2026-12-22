@@ -1,5 +1,6 @@
 """End-to-end browser tests for Studify's main flows. Run: pytest e2e -v"""
 import re
+import time
 from pathlib import Path
 import uuid
 
@@ -20,7 +21,7 @@ def test_public_pages_load(page):
         page.wait_for_function("() => document.body.innerText.trim().length > 150")  # pages load on demand
 
 
-def test_register_enforces_only_the_four_password_rules(page):
+def test_register_enforces_the_password_rules(page):
     page.goto(SITE + "/register")
     page.fill("#name", "QA Tester")
     page.fill("#email", f"qa.{uid()}@example.com")
@@ -33,7 +34,7 @@ def test_register_enforces_only_the_four_password_rules(page):
     page.check("input[type=checkbox]")
     page.click("button:has-text('Create account')")
     expect(page.locator("[role=alert]").first).to_contain_text("one capital letter")
-    page.fill("#pw", PASSWORD)  # short is fine: no length rule
+    page.fill("#pw", PASSWORD)  # meets every rule
     page.fill("#cf", PASSWORD)
     page.click("button:has-text('Create account')")
     page.wait_for_url("**/dashboard**")
@@ -120,7 +121,8 @@ def test_career_guidance_and_jobs(page):
     page.reload()
     expect(page.get_by_text("Your path to Data Analyst")).to_be_visible()  # persisted on the server
     page.click("[role=tab]:has-text('All opportunities')")
-    expect(page.locator("[role=tab][aria-selected=true]")).to_have_text("All opportunities")
+    expect(page.get_by_role("tab", name="All opportunities")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Guidance & jobs")).to_have_attribute("aria-selected", "false")
 
 
 # ---------------------------------------------------------------- Build (projects + teamwork)
@@ -269,8 +271,32 @@ def test_ai_chat_failure_keeps_the_question_and_explains(page):
     box = _open_chat(page)
     box.fill("Explain normalization please")
     box.press("Enter")
-    expect(page.get_by_text("The AI is busy or not reachable right now")).to_be_visible()
+    expect(page.get_by_text("The AI is busy right now")).to_be_visible()
     expect(box).to_have_value("Explain normalization please")  # nothing is lost, the student can just press send again
+
+
+def test_ai_chat_real_backend_switches_to_the_backup_provider(page):
+    """No mocking: the first provider is down (404), the real backend moves on to the second and the student sees its answer."""
+    from conftest import FAKE_ANSWER
+
+    box = _open_chat(page)
+    box.fill("What is deadlock in Operating Systems?")
+    box.press("Enter")
+    expect(page.get_by_text(FAKE_ANSWER)).to_be_visible(timeout=20000)
+    page.reload()  # the conversation is saved on the server
+    assert "AI is busy" not in page.content()
+
+
+def test_ai_status_lists_every_provider(page):
+    import requests as http
+    from conftest import API, register_user
+
+    _, token = register_user("Status Checker")
+    body = http.get(f"{API}/ai/status/", headers={"Authorization": f"Bearer {token}"}, timeout=20).json()
+    names = [p["name"] for p in body["providers"]]
+    assert names == ["nvidia", "groq", "cerebras", "openrouter", "compat", "gemini", "free"]
+    active = {p["name"] for p in body["providers"] if p["active"]}
+    assert {"nvidia", "groq", "free"} <= active
 
 
 def test_ai_chat_rate_limit_message(page):
@@ -423,3 +449,49 @@ def test_pages_fit_a_phone_screen(new_page):
         page.wait_for_function("() => document.body.innerText.trim().length > 150")
         page.wait_for_timeout(500)
         assert page.evaluate(check) <= 0, f"{path} scrolls sideways on a phone"
+
+
+# ---------------------------------------------------------------- live cards: saved jobs follow the student
+def test_saved_live_cards_and_stage_follow_the_student_to_a_new_device(new_page):
+    email, token = register_user("Live Saver")
+    entry = {"item": {"title": "React Intern", "url": "https://example.org/job/1", "source": "Test", "subtitle": "Acme"},
+             "feed": "jobs", "status": "Applied", "updated": int(time.time() * 1000)}
+    r = requests.put(f"{API}/library/tracker/", json={"saved": {"test:1": entry}}, headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    assert r.status_code == 200, r.text
+    page = new_page()  # a "new device": nothing in its local storage yet
+    login(page, email, PASSWORD)
+    page.goto(SITE + "/discover")
+    expect(page.get_by_role("tab", name="Saved (1)")).to_be_visible()
+    page.get_by_role("tab", name="Saved (1)").click()
+    expect(page.get_by_text("React Intern")).to_be_visible()
+    stage = page.get_by_role("combobox", name="Application status")
+    expect(stage).to_contain_text("Applied")
+    stage.click()
+    page.get_by_role("option", name="Interview").click()  # the change is pushed back to the server
+    page.wait_for_timeout(2500)
+    saved = requests.get(f"{API}/library/tracker/", headers={"Authorization": f"Bearer {token}"}, timeout=20).json()["saved"]
+    assert saved["test:1"]["status"] == "Interview"
+
+
+# ---------------------------------------------------------------- every route, desktop and phone: no runtime errors, no server errors, no sideways scrolling
+ALL_ROUTES = ["/", "/about", "/contact", "/reviews", "/login", "/register", "/auth/reset", "/auth/callback", "/dashboard", "/dashboard/overview", "/learn", "/learn/ai",
+              "/ai-brain", "/ai-mentor", "/career", "/discover", "/grow", "/build", "/connect", "/profile", "/no-such-page"]
+
+
+def test_every_route_loads_cleanly_on_desktop_and_phone(page):
+    problems = []
+    own = (SITE, API.split("/api")[0])
+    page.on("pageerror", lambda e: problems.append(f"{page.url}: script error: {e}"))
+    page.on("console", lambda m: problems.append(f"{page.url}: console error: {m.text[:160]}") if m.type == "error" and m.location.get("url", "").startswith(own) else None)
+    page.on("response", lambda r: problems.append(f"{r.url}: HTTP {r.status}") if r.url.startswith(API) and r.status >= 500 else None)
+    login(page)
+    for size in ({"width": 1280, "height": 800}, {"width": 390, "height": 844}):
+        page.set_viewport_size(size)
+        for path in ALL_ROUTES:
+            page.goto(SITE + path)
+            page.wait_for_function("() => document.body.innerText.trim().length > 20")
+            page.wait_for_timeout(600)
+            extra = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            if extra > 1:
+                problems.append(f"{path} at {size['width']}px scrolls sideways by {extra}px")
+    assert problems == [], "\n".join(problems)

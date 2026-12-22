@@ -74,6 +74,11 @@ class GeminiProvider(AIProvider):
                 continue
             text = getattr(response, "text", None)
             if isinstance(text, str) and text.strip():
+                meta = getattr(response, "usage_metadata", None)
+                if meta is not None and getattr(meta, "prompt_token_count", None) is not None:
+                    from ai import usage as ai_usage
+
+                    ai_usage.note(meta.prompt_token_count, getattr(meta, "candidates_token_count", 0))
                 self.last_model = model
                 return text.strip()
             problems.append(f"{model}: empty or blocked answer")

@@ -1,6 +1,4 @@
-import {
-  Atom, BookOpen, Brain, Calculator, Code2, FlaskConical, Globe2, GraduationCap, Lightbulb, Microscope, NotebookPen, Pencil, Rocket,
-} from "lucide-react";
+import { Atom, BookOpen, Brain, Calculator, Code2, FlaskConical, Globe2, GraduationCap, Lightbulb, Microscope, NotebookPen, Pencil, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 

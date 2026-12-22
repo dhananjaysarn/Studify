@@ -8,6 +8,10 @@ import time
 import uuid
 from pathlib import Path
 
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import pytest
 import requests
 from playwright.sync_api import sync_playwright
@@ -18,6 +22,29 @@ API = f"http://127.0.0.1:{BACKEND_PORT}/api/v1"
 SITE = f"http://127.0.0.1:{FRONTEND_PORT}"
 DEMO = ("demo@studify.app", "StudifyDemo2026!")
 PASSWORD = "Aa1!test"  # meets the four password rules
+
+
+def _fake_ai_server(status: int, content: str):
+    """A tiny pretend AI service (OpenAI chat format) so the whole path browser -> Vite -> Django -> provider chain runs for real."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            data = json.dumps({"choices": [{"message": {"content": content}}]} if status == 200 else {"error": "down"}).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}/v1"
+
+
+FAKE_ANSWER = "Deadlock means processes wait on each other forever. (answered by the backup provider)"
 
 
 def _wait(url: str, name: str, proc: subprocess.Popen, seconds: int = 90):
@@ -36,7 +63,11 @@ def _wait(url: str, name: str, proc: subprocess.Popen, seconds: int = 90):
 def servers():
     python = os.environ.get("E2E_BACKEND_PYTHON", sys.executable)
     db = Path(tempfile.mkdtemp()) / "e2e.sqlite3"
-    env = {**os.environ, "SQLITE_PATH": str(db), "DJANGO_DEBUG": "true", "STUDIFY_THROTTLE_MULTIPLIER": "50"}  # one test machine makes far more requests than a real student
+    broken, broken_url = _fake_ai_server(404, "")  # first provider is down ...
+    backup, backup_url = _fake_ai_server(200, FAKE_ANSWER)  # ... the second answers
+    env = {**os.environ, "SQLITE_PATH": str(db), "DJANGO_DEBUG": "true", "STUDIFY_THROTTLE_MULTIPLIER": "50",  # one test machine makes far more requests than a real student
+           "NVIDIA_API_KEY": "test", "NVIDIA_API_URL": broken_url, "GROQ_API_KEY": "test", "GROQ_API_URL": backup_url,
+           "GEMINI_API_KEY": "", "AI_COMPAT_URL": "", "AI_COMPAT_KEY": "", "AI_FREE_URL": "http://127.0.0.1:9/none", "AI_HEDGE_SECONDS": "1"}
     backend_dir = ROOT / "backend"
     for cmd in (["migrate", "-v0"], ["seed_demo_student"]):
         subprocess.run([python, "manage.py", *cmd], cwd=backend_dir, env=env, check=True, capture_output=True)
@@ -62,7 +93,10 @@ def servers():
 @pytest.fixture(scope="session")
 def browser(servers):
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        # Normally Playwright's own Chromium. For machines where `playwright install` is blocked, point E2E_CHROMIUM_PATH at any Chromium
+        # (and E2E_CHROMIUM_ARGS at a JSON list of extra flags).
+        args = json.loads(os.environ["E2E_CHROMIUM_ARGS"]) if os.environ.get("E2E_CHROMIUM_ARGS") else None
+        b = p.chromium.launch(executable_path=os.environ.get("E2E_CHROMIUM_PATH") or None, args=args)
         yield b
         b.close()
 

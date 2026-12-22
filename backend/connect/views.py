@@ -276,13 +276,19 @@ class DirectView(APIView):
         return Response({"id": c.id, "name": author_name(other)}, status=status.HTTP_201_CREATED)
 
 
+def not_others_dms(user, prefix=""):
+    """Posts and comments inside a direct message are only for the two people in it."""
+    mine = Membership.objects.filter(user=user).values("community_id")
+    return Q(**{f"{prefix}community__kind": "group"}) | Q(**{f"{prefix}community_id__in": mine})
+
+
 class PostViewSet(viewsets.ModelViewSet):
     serializer_class = PostSerializer
     pagination_class = Page
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
-        qs = Post.objects.filter(is_hidden=False).select_related("author").annotate(comment_count=Count("comments", filter=Q(comments__is_hidden=False)))
+        qs = Post.objects.filter(not_others_dms(self.request.user), is_hidden=False).select_related("author").annotate(comment_count=Count("comments", filter=Q(comments__is_hidden=False)))
         c = self.request.query_params.get("community")
         return qs.filter(community_id=c) if c else qs
 
@@ -315,7 +321,7 @@ class CommentViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
-        qs = Comment.objects.filter(is_hidden=False, post__is_hidden=False).select_related("author")
+        qs = Comment.objects.filter(not_others_dms(self.request.user, "post__"), is_hidden=False, post__is_hidden=False).select_related("author")
         p = self.request.query_params.get("post")
         return qs.filter(post_id=p) if p else qs
 
@@ -475,6 +481,15 @@ def _member_or_403(request, pk):
     return community, None
 
 
+def _int_or_none(value):
+    """A client-supplied user id: a plain whole number, or None (never lets a bad value reach the database)."""
+    try:
+        text = str(value).strip()
+        return int(text) if text.isdigit() and len(text) < 12 else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _can_manage(user, community):
     """Owner and moderators run a group; in a private 1-to-1 chat both people may."""
     return (community.kind == Community.Kind.DM or community.created_by_id == user.id or is_mod(user)
@@ -595,6 +610,12 @@ class ChatView(APIView):
         if upload is not None:
             try:
                 name, mime, raw = read_voice(upload) if kind == "voice" else read_upload(upload)
+            except ValueError as exc:
+                return Response({"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                from config.scan import scan
+
+                scan(raw)
             except ValueError as exc:
                 return Response({"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
             fid = save_chat_file(community.id, name, mime, raw)
@@ -845,8 +866,10 @@ class MembersView(APIView):
             return err
         if not _can_manage(request.user, community):
             return Response({"message": "Only the owner or a group moderator can remove members."}, status=status.HTTP_403_FORBIDDEN)
-        uid = request.data.get("user") or request.query_params.get("user")
-        if str(uid) == str(community.created_by_id):
+        uid = _int_or_none(request.data.get("user") or request.query_params.get("user"))
+        if uid is None:
+            return Response({"message": "Choose a member to remove."}, status=status.HTTP_400_BAD_REQUEST)
+        if uid == community.created_by_id:
             return Response({"message": "The owner cannot be removed."}, status=status.HTTP_400_BAD_REQUEST)
         target_is_mod = Membership.objects.filter(community=community, user_id=uid, is_mod=True).exists()
         if target_is_mod and community.created_by_id != request.user.id and not is_mod(request.user):
@@ -924,7 +947,7 @@ class MemberRoleView(APIView):
             return err
         if community.kind != Community.Kind.GROUP or (community.created_by_id != request.user.id and not is_mod(request.user)):
             return Response({"message": "Only the group owner can choose moderators."}, status=status.HTTP_403_FORBIDDEN)
-        m = Membership.objects.filter(community=community, user_id=request.data.get("user")).first()
+        m = Membership.objects.filter(community=community, user_id=_int_or_none(request.data.get("user"))).first()
         if m is None or m.user_id == community.created_by_id:
             return Response({"message": "Choose another member of this group."}, status=status.HTTP_400_BAD_REQUEST)
         m.is_mod = bool(request.data.get("mod"))
@@ -1021,11 +1044,16 @@ class PushSubscribeView(APIView):
     def post(self, request):
         if not push.enabled():
             return Response({"message": "Alerts are not switched on for this server."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        keys = request.data.get("keys") or {}
+        keys = request.data.get("keys")
+        keys = keys if isinstance(keys, dict) else {}
         endpoint = str(request.data.get("endpoint", ""))
-        if not endpoint.startswith("https://") or not keys.get("p256dh") or not keys.get("auth"):
+        if len(endpoint) > 600 or not push.endpoint_allowed(endpoint) or not keys.get("p256dh") or not keys.get("auth"):
             return Response({"message": "That subscription is not valid."}, status=status.HTTP_400_BAD_REQUEST)
-        PushSubscription.objects.update_or_create(endpoint=endpoint[:600], defaults={"user": request.user, "p256dh": str(keys["p256dh"])[:200], "auth": str(keys["auth"])[:100]})
+        PushSubscription.objects.update_or_create(endpoint=endpoint, defaults={"user": request.user, "p256dh": str(keys["p256dh"])[:200], "auth": str(keys["auth"])[:100]})
+        # A person has a handful of browsers. Keeping the newest 20 stops one account from filling the send queue.
+        extra = list(PushSubscription.objects.filter(user=request.user).order_by("-id").values_list("id", flat=True)[20:])
+        if extra:
+            PushSubscription.objects.filter(id__in=extra).delete()
         return Response({"subscribed": True}, status=status.HTTP_201_CREATED)
 
     def delete(self, request):

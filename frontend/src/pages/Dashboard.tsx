@@ -1,14 +1,11 @@
-import {
-  ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3,
-  FileText, GraduationCap, Sparkles, TrendingUp,
-} from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import DailyPlan from "../components/DailyPlan";
 import LifeCare from "../components/LifeCare";
 import Card from "../components/Card";
-import { Badge, Button, ProgressBar } from "../components/ui";
+import { Badge, ProgressBar } from "../components/ui";
 import { useAcademicData } from "../hooks/useAcademicData";
-import { api } from "../services/api";
+
 import { buildNextActions } from "../utils/nextActions";
 import { useAppContext } from "../context/AppContext";
 

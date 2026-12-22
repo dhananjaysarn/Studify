@@ -1,10 +1,12 @@
 from pathlib import Path
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
+from .extract import pdf_text
 from .models import Document
 from .serializers import DocumentSerializer, DocumentUploadSerializer
 
@@ -42,9 +44,22 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 document.error = "Text file is not valid UTF-8."
                 document.save(update_fields=("status", "error"))
         else:
-            document.status = "FAILED"
-            document.error = "PDF extraction is not configured yet; upload was stored but not analyzed."
-            document.save(update_fields=("status", "error"))
+            try:
+                with document.file.open("rb") as fh:
+                    text = pdf_text(fh)
+                problem = "" if text else "No selectable text found. Scanned PDFs are not supported yet."
+            except ValueError:
+                text, problem = "", "This PDF could not be read. It may be damaged or password protected."
+            document.text_content, document.error = text, problem
+            document.status = "FAILED" if problem else "COMPLETED"
+            document.processed_at = timezone.now()
+            document.save(update_fields=("text_content", "status", "error", "processed_at"))
+
+    def perform_destroy(self, instance):
+        name, storage = instance.file.name, instance.file.storage
+        instance.delete()
+        if name:
+            transaction.on_commit(lambda: storage.delete(name))
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PASSWORD_RULES, passwordMeetsRules } from "./passwordRules";
 
-describe("password rules (only: small letter, capital letter, number, special symbol)", () => {
-  it("accepts a short password that has all four", () => {
-    expect(passwordMeetsRules("Aa1!")).toBe(true);
+describe("password rules (8+ characters, small letter, capital letter, number, special symbol)", () => {
+  it("rejects a short password even with every character type", () => {
+    expect(passwordMeetsRules("Aa1!")).toBe(false);
+    expect(passwordMeetsRules("Aa1!aaaa")).toBe(true);
   });
   it.each([
     ["no capital", "alllower1!"],
@@ -14,11 +15,11 @@ describe("password rules (only: small letter, capital letter, number, special sy
   ])("rejects %s", (_label, pw) => {
     expect(passwordMeetsRules(pw)).toBe(false);
   });
-  it("has exactly four rules and no length rule", () => {
-    expect(PASSWORD_RULES.map((r) => r.id)).toEqual(["lower", "upper", "number", "special"]);
+  it("lists the character rules first, then the length rule", () => {
+    expect(PASSWORD_RULES.map((r) => r.id)).toEqual(["lower", "upper", "number", "special", "length"]);
   });
   it("treats spaces and unicode symbols as special characters", () => {
-    expect(passwordMeetsRules("Ab1 ")).toBe(true);
-    expect(passwordMeetsRules("Ab1€")).toBe(true);
+    expect(passwordMeetsRules("Abcdef1 ")).toBe(true);
+    expect(passwordMeetsRules("Abcdef1€")).toBe(true);
   });
 });

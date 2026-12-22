@@ -11,12 +11,15 @@ STAFF = HasRole.of(Role.SUPER_ADMIN, Role.ADMIN)
 
 
 def client_ip(request):
-    fwd = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return (fwd.split(",")[0].strip() or request.META.get("REMOTE_ADDR")) or None
+    from .netutil import client_ip as trusted_ip
+    return trusted_ip(request) or None
 
 
 def audit(request, action, target=None, **metadata):
     AuditLog.objects.create(actor=request.user, action=action, target_user=target, metadata=metadata, ip_address=client_ip(request))
+    from config.ops import security_event
+
+    security_event(action, request, target=getattr(target, "id", None))
 
 
 class AdminUserListView(APIView):

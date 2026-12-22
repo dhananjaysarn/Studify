@@ -1,7 +1,7 @@
-name: Deploy frontend to GitHub Pages
+# OPTIONAL mirror. The authoritative site is Vercel (frontend) + Render (API), see docs/DEPLOY_VERCEL_RENDER.md.
+# This workflow no longer runs on every push, so it cannot publish a second, different copy of the site: start it by hand if you want a Pages mirror.
+name: Deploy frontend to GitHub Pages (manual mirror)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
       - name: Build
         working-directory: frontend
         env:
-          # Repo secrets / variables: see DEPLOY.md. VITE_BASE is "/" for a user site, "/<repo>/" for a project site.
+          # Repo secrets / variables: see docs/DEPLOY.md. VITE_BASE is "/" for a user site, "/<repo>/" for a project site.
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_AUTH_PROVIDERS: ${{ vars.VITE_AUTH_PROVIDERS }}

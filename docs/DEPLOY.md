@@ -1,3 +1,5 @@
+> **Authoritative deployment: Vercel (website) + Render (API) - see [DEPLOY_VERCEL_RENDER.md](DEPLOY_VERCEL_RENDER.md).** This page describes the optional GitHub Pages mirror, which now only deploys when you start the workflow by hand.
+
 # Deploy Studify (GitHub + Render, free tiers)
 
 You will end up with two addresses:

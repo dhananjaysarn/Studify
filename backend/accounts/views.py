@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
+from .netutil import client_ip
 from .serializers import LoginSerializer, ProfileSerializer, RegisterSerializer, UserSerializer
 
 User = get_user_model()
@@ -27,6 +28,19 @@ class HealthView(APIView):
         return Response({"status": "ok"})
 
 
+class ReadyView(APIView):
+    """Deep check for uptime monitors: 200 when the database works (status ok or degraded), 503 when it does not. Names components only, no details."""
+
+    permission_classes = (permissions.AllowAny,)
+    throttle_scope = "anon"
+
+    def get(self, request):
+        from config.ops import readiness
+
+        data = readiness()
+        return Response(data, status=503 if data["status"] == "down" else 200)
+
+
 class V1HealthView(APIView):
     permission_classes = (permissions.AllowAny,)
 
@@ -36,10 +50,6 @@ class V1HealthView(APIView):
             "data": {"status": "healthy"},
             "message": "Studify API is healthy",
         })
-
-
-def client_ip(request) -> str:
-    return (request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")) or "unknown"
 
 
 LOGIN_MAX_FAILS = 5        # wrong passwords per email + IP before a pause
@@ -79,12 +89,18 @@ class LoginView(APIView):
         ip = client_ip(request)
         pair_key, ip_key = f"login-fail:{ip}:{email}", f"login-fail-ip:{ip}"
         if cache.get(pair_key, 0) >= LOGIN_MAX_FAILS or cache.get(ip_key, 0) >= LOGIN_MAX_FAILS_IP:
+            from config.ops import security_event
+
+            security_event("login_locked", request)
             response = Response({"detail": "Too many failed sign-in attempts. Please wait 15 minutes, or use 'Forgot password'."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
             response["Retry-After"] = str(LOGIN_LOCK_SECONDS)
             return response
         serializer = LoginSerializer(data=request.data)
         if not serializer.is_valid():
             _count_failure(pair_key, ip_key)
+            from config.ops import security_event
+
+            security_event("login_failed", request)
             raise ValidationError(serializer.errors)
         cache.delete(pair_key)
         return Response(token_response(serializer.validated_data["user"]))
@@ -121,7 +137,7 @@ class ContactView(APIView):
 
         from .models import ContactMessage
 
-        ip = (request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")) or "unknown"
+        ip = client_ip(request)
         key = f"contact-rate:{ip}"
         count = cache.get(key, 0)
         if count >= 5:
@@ -145,3 +161,34 @@ class ContactView(APIView):
         ContactMessage.objects.create(name=name, email=email, subject=subject, message=message)
         cache.set(key, count + 1, 3600)
         return Response({"message": "Thanks! We received your message."}, status=status.HTTP_201_CREATED)
+
+
+class DeleteAccountView(APIView):
+    """A student permanently deletes their own account. GET says what confirmation is needed."""
+
+    throttle_scope = "login"  # a password is checked here, so guesses are limited like sign-in
+
+    def get(self, request):
+        return Response({"needs_password": request.user.has_usable_password()})
+
+    def post(self, request):
+        from career.models import Project
+
+        def refuse(message, code=400):
+            return Response({"message": message}, status=code)
+
+        user = request.user
+        if user.is_staff or user.is_superuser:
+            return refuse("Staff accounts can only be removed by another administrator.", 403)
+        if request.data.get("confirm") != "DELETE":
+            return refuse("Type DELETE to confirm.")
+        if user.has_usable_password():
+            if not user.check_password(str(request.data.get("password", ""))):
+                return refuse("That password is not correct.")
+        elif str(request.data.get("email", "")).strip().lower() != user.email.lower():
+            return refuse("Type your account email address to confirm.")
+        shared = list(Project.objects.filter(student=user, members__isnull=False).distinct().values_list("name", flat=True)[:5])
+        if shared:
+            return refuse(f"Teammates still use these projects: {', '.join(shared)}. Remove the members or delete the projects first.", 409)
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

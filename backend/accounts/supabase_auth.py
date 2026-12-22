@@ -75,7 +75,9 @@ class SupabaseAuthentication(authentication.BaseAuthentication):
             raise exceptions.AuthenticationFailed("Invalid or expired session.") from exc
         meta, app = claims.get("user_metadata") or {}, claims.get("app_metadata") or {}
         provider = app.get("provider", "")
-        verified = meta.get("email_verified", True) is not False
+        flag = meta.get("email_verified")
+        # Password sign-ups must PROVE the address (missing flag = not proven). Google/GitHub assert it themselves.
+        verified = flag is True if provider == "email" else flag is not False
         if provider == "email" and not verified and settings.REQUIRE_VERIFIED_EMAIL:
             raise exceptions.AuthenticationFailed("Email address is not verified.")
         user, identity = self._user_for(claims, provider, verified, meta)
@@ -107,6 +109,12 @@ class SupabaseAuthentication(authentication.BaseAuthentication):
                 user = User.objects.create_user(username=username, email=email, first_name=name)
                 user.set_unusable_password(); user.save(update_fields=["password"])
             identity = ExternalIdentity.objects.create(user=user, uid=uid)
+        # Email/password registration never proved the address, so someone else may have created this account first. Once
+        # the real owner has proved it, any old password (and the sessions issued for it) must stop working. Checked on every
+        # verified sign-in so accounts linked earlier are covered too. Operator-created staff accounts keep theirs.
+        account = identity.user
+        if verified and account.has_usable_password() and not (account.is_staff or account.is_superuser):
+            account.set_unusable_password(); account.save(update_fields=["password"])
         identity.provider, identity.email_verified, identity.last_login_at = provider, verified, timezone.now()
         identity.save(update_fields=["provider", "email_verified", "last_login_at"])
         UserRole.objects.get_or_create(user=identity.user, defaults={"role": Role.STUDENT})

@@ -1,22 +1,9 @@
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  MessageSquareText,
-  Plus,
-  Quote,
-  Star,
-  TrendingUp,
-} from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, MessageSquareText, Plus, Quote, Star, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import "./Reviews.css";
 import StarRating from "../components/public/StarRating";
 import { ReviewSkeleton } from "../components/public/Skeletons";
-import {
-  reviewsService,
-  type RatingSummary,
-  type ReviewItem,
-} from "../services/reviewsService";
+import { reviewsService, type RatingSummary, type ReviewItem } from "../services/reviewsService";
 import { useAppContext } from "../context/AppContext";
 import { api } from "../services/api";
 

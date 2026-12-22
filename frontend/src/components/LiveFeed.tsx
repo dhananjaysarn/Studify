@@ -9,7 +9,7 @@ import { askAI } from "./PageAICard";
 const SAVED_KEY = "studify_feed_saved_v1";
 const REFRESH_MS = 5 * 60_000;
 const WINDOWS: [number, string][] = [[0, "Any time"], [1, "Last 24 h"], [7, "Last 7 days"], [30, "Last 30 days"]];
-type Saved = Record<string, { item: FeedItem; feed: string }>;
+import { liveEntries, loadTracker, mergeTracker, saveTracker, STAGES, type Tracked as Saved } from "../services/tracker";
 const readSaved = (): Saved => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) ?? "{}"); } catch { return {}; } };
 
 function ago(iso?: string | number | null, now = Date.now()) {
@@ -35,7 +35,7 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
   const [dq, setDq] = useState("");
   const [win, setWin] = useState(0);
   const [source, setSource] = useState("");
-  const [sort, setSort] = useState<"new" | "top" | "az">("new");
+  const [sort, setSort] = useState<"new" | "top" | "az" | "match">(feed.personal ? "match" : "new");
   const [onlySaved, setOnlySaved] = useState(false);
   const [auto, setAuto] = useState(true);
   const [limit, setLimit] = useState(12);
@@ -44,17 +44,21 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
 
   useEffect(() => { const t = window.setTimeout(() => setDq(text.trim()), 450); return () => window.clearTimeout(t); }, [text]);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 20_000); return () => window.clearInterval(t); }, []);
+  // Saved cards follow the student to every device: merge with the server copy once, then push changes (newest change wins per card).
+  const [synced, setSynced] = useState(false);
+  useEffect(() => { let on = true; void loadTracker().then((server) => { if (!on) return; if (server) setSaved((mine) => { const m = mergeTracker(mine, server); try { localStorage.setItem(SAVED_KEY, JSON.stringify(m)); } catch { /* storage blocked */ } return m; }); setSynced(true); }); return () => { on = false; }; }, []);
+  useEffect(() => { if (!synced) return; const t = window.setTimeout(() => void saveTracker(saved), 900); return () => window.clearTimeout(t); }, [saved, synced]);
   useEffect(() => { setLimit(12); }, [feedId, topic, dq, win, source, sort, onlySaved]);
 
   function pickFeed(id: string) {
     const next = feeds.find((f) => f.id === id) ?? feeds[0];
-    setFeedId(id); setTopic(next.topics?.[0]?.value ?? ""); setSource(""); setOnlySaved(false); setText(""); setDq("");
+    setFeedId(id); setTopic(next.topics?.[0]?.value ?? ""); setSource(""); setSort(next.personal ? "match" : "new"); setOnlySaved(false); setText(""); setDq("");
   }
 
   const key = `${feed.id}|${topic}|${dq}`;
   const { items, loading, error, at, newIds, refresh } = useLiveFeed(key, (signal) => feed.fetch({ q: dq, topic, signal }), REFRESH_MS, auto);
 
-  const pool: FeedItem[] = onlySaved ? Object.values(saved).map((s) => s.item) : items;
+  const pool: FeedItem[] = onlySaved ? liveEntries(saved).map((s) => s.item) : items;
   const sources = useMemo(() => [...new Set(pool.map((i) => i.source))], [pool]);
   const shown = useMemo(() => {
     const needle = dq.toLowerCase();
@@ -62,6 +66,7 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
     if (source) out = out.filter((i) => i.source === source);
     if (win && feed.dated !== false && !onlySaved) out = out.filter((i) => i.date && now - Date.parse(i.date) <= win * 864e5);
     if (sort === "new" && feed.dated !== false) out = [...out].sort((a, b) => (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0));
+    if (sort === "match") out = [...out].sort((a, b) => ((b.match ?? -1) - (a.match ?? -1)) || ((Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0)));
     if (sort === "top") out = [...out].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     if (sort === "az") out = [...out].sort((a, b) => a.title.localeCompare(b.title));
     return out;
@@ -69,12 +74,18 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
 
   function toggleSave(i: FeedItem) {
     const next = { ...saved };
-    if (next[i.id]) delete next[i.id]; else next[i.id] = { item: i, feed: feed.id };
+    const was = next[i.id] && !next[i.id].removed;
+    next[i.id] = was ? { ...next[i.id], removed: true, updated: Date.now() } : { item: i, feed: feed.id, status: "Saved", updated: Date.now() };
+    setSaved(next);
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+  }
+  function setStage(id: string, status: string) {
+    const next = { ...saved, [id]: { ...saved[id], status, updated: Date.now() } };
     setSaved(next);
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
   }
   const filtersOn = Boolean(dq || win || source || (feed.topics && topic !== feed.topics[0].value));
-  const savedCount = Object.keys(saved).length;
+  const savedCount = liveEntries(saved).length;
 
   return (
     <div className="space-y-4">
@@ -102,10 +113,11 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
         {feed.topics && <ThemedSelect aria-label={feed.topicLabel ?? "Topic"} value={topic} onChange={(e) => setTopic(e.target.value)} className={field}>{feed.topics.map((o) => <option key={o.value} value={o.value}>{feed.topicLabel}: {o.label}</option>)}</ThemedSelect>}
         {feed.dated !== false && <ThemedSelect aria-label="Posted" value={win} onChange={(e) => setWin(Number(e.target.value))} className={field}>{WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ThemedSelect>}
         {sources.length > 1 && <ThemedSelect aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)} className={field}><option value="">All sources</option>{sources.map((s) => <option key={s}>{s}</option>)}</ThemedSelect>}
-        <ThemedSelect aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className={field}>{feed.dated !== false && <option value="new">Newest first</option>}<option value="top">Most popular</option><option value="az">A to Z</option></ThemedSelect>
+        <ThemedSelect aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className={field}>{feed.personal && <option value="match">Best match for me</option>}{feed.dated !== false && <option value="new">Newest first</option>}<option value="top">Most popular</option><option value="az">A to Z</option></ThemedSelect>
       </div>
 
       {newIds.size > 0 && !onlySaved && <p className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-medium text-emerald-900" role="status">{newIds.size} new {newIds.size === 1 ? "item" : "items"} arrived in the latest update. They are marked NEW.</p>}
+      {!error && (feed.fetch as { notice?: string }).notice && <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{(feed.fetch as { notice?: string }).notice}</p>}
       {error && <p role="alert" className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">{error} {items.length > 0 && "Showing your last saved copy."}<button onClick={() => void refresh()} className="font-semibold underline">Try again</button><a href={feed.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Open {feed.sourceName}</a></p>}
 
       {loading && !pool.length && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">{Array.from({ length: 6 }, (_, k) => <div key={k} className="h-36 animate-pulse rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/70" />)}</div>}
@@ -120,7 +132,7 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.slice(0, limit).map((i) => {
-          const isSaved = Boolean(saved[i.id]);
+          const isSaved = Boolean(saved[i.id] && !saved[i.id].removed);
           return (
             <article key={i.id} className={`flex flex-col rounded-2xl border bg-[var(--color-surface)] p-4 transition hover:shadow-md ${newIds.has(i.id) ? "border-emerald-500" : "border-[var(--color-border)]"}`}>
               <div className="flex items-start gap-2">
@@ -131,15 +143,18 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
                 {newIds.has(i.id) && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-white">NEW</span>}
                 <span className="rounded-full bg-black/5 px-2 py-0.5">{i.source}</span>
                 {i.badge && <span className="rounded-full bg-[var(--color-primary-soft)] px-2 py-0.5 text-[var(--color-primary)]">{i.badge}</span>}
-                {i.date && <span className="font-normal opacity-60">{ago(i.date, now)}</span>}
+                {i.match != null && <span className={`rounded-full px-2 py-0.5 ${i.match >= 60 ? "bg-emerald-100 text-emerald-900" : i.match > 0 ? "bg-amber-100 text-amber-900" : "bg-black/5"}`}>{i.match}% match</span>}
+                {i.date && <span className="font-normal opacity-60">{i.fresh === "new" ? "Posted " : ""}{ago(i.date, now)}</span>}
               </div>
               {i.subtitle && <p className="mt-2 text-xs font-medium opacity-80">{i.subtitle}</p>}
               {i.summary && <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed opacity-75">{i.summary}</p>}
+              {i.matched && i.matched.length > 0 && <p className="mt-2 text-[11px] font-medium text-emerald-700">Matches your skills: {i.matched.join(", ")}</p>}
               {i.tags && i.tags.length > 0 && <p className="mt-2 text-[11px] opacity-60">{i.tags.join(" · ")}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <a href={i.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-medium hover:border-[var(--color-primary)]">Open <ExternalLink size={12} /></a>
                 {i.action && <a href={i.action.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-medium hover:border-[var(--color-primary)]">{i.action.label}</a>}
                 {feed.ai && <button onClick={() => askAI(feed.ai!(i), "short")} className="flex items-center gap-1 rounded-lg bg-[var(--color-primary)] px-3 py-1.5 font-medium text-white"><Sparkles size={12} />{feed.aiLabel ?? "Ask AI"}</button>}
+                {isSaved && /jobs|intern/.test(saved[i.id].feed) && <ThemedSelect aria-label="Application status" value={saved[i.id].status ?? "Saved"} onChange={(e) => setStage(i.id, e.target.value)} className={`${field} !py-1 text-xs`}>{STAGES.map((st) => <option key={st}>{st}</option>)}</ThemedSelect>}
                 {i.stat && <span className="ml-auto opacity-60">{i.stat}</span>}
               </div>
             </article>

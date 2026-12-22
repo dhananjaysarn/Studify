@@ -1,0 +1,25 @@
+# Free uptime monitor: every 15 minutes checks the API readiness and the website; alerts the webhook when either is down.
+# Repository variables: API_URL (https://YOUR.onrender.com), SITE_URL (https://your-site.vercel.app). Optional secret: BACKUP_ALERT_WEBHOOK.
+name: Uptime
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: ${{ vars.API_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check API and site
+        env: { API: "${{ vars.API_URL }}", SITE: "${{ vars.SITE_URL }}", HOOK: "${{ secrets.BACKUP_ALERT_WEBHOOK }}" }
+        run: |
+          fail=""
+          code=$(curl -s -o ready.json -w '%{http_code}' --max-time 60 "$API/health/ready/") || true
+          [ "$code" = "200" ] || fail="API readiness answered $code. "
+          grep -q '"degraded"' ready.json 2>/dev/null && echo "::warning::API is degraded: $(cat ready.json)"
+          if [ -n "$SITE" ]; then code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$SITE/") || true; [ "$code" = "200" ] || fail="${fail}Site answered $code."; fi
+          if [ -n "$fail" ]; then
+            echo "::error::$fail"
+            [ -z "$HOOK" ] || curl -fsS -X POST -H 'Content-Type: application/json' -d "{\"text\":\"Studify DOWN: $fail\",\"content\":\"Studify DOWN: $fail\"}" "$HOOK"
+            exit 1
+          fi

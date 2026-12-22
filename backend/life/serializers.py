@@ -20,7 +20,7 @@ class HabitSerializer(serializers.ModelSerializer):
         return v
 
     def _days(self, obj):
-        return set(obj.checkins.values_list("date", flat=True))
+        return {c.date for c in obj.checkins.all()}  # uses the prefetch
 
     def get_streak(self, obj):
         days, d, n = self._days(obj), date.today(), 0

@@ -1,6 +1,6 @@
 "use client"
 
-import { HeroCarousel, type HeroCarouselItem } from "./hero-carousel"
+import { HeroCarousel, type HeroCarouselItem } from "./hero-carousel";
 
 const ART = (name: string) =>
   `https://images.unsplash.com/photo-${name}?auto=format&fit=crop&w=900&q=80`

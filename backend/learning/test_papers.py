@@ -63,7 +63,7 @@ class PaperLibraryTests(APITestCase):
         self.assertEqual(len(self.client.get("/api/v1/papers/?year=2020").data), 0)
         self.assertEqual(len(self.client.get("/api/v1/papers/?q=operating").data), 1)
         d = self.client.get("/api/v1/papers/").data[0]
-        self.assertTrue(d["file_url"].endswith(".pdf") or ".pdf" in d["file_url"])
+        self.assertTrue(d["file_url"].endswith(f"/papers/{d['id']}/download/"))
 
     def test_only_owner_or_moderator_can_delete(self):
         pid = self.up().data["id"]

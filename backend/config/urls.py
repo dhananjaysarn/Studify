@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from accounts.views import HealthView
+from accounts.views import DeleteAccountView, HealthView, ReadyView
 from connect.views import ReviewViewSet
 from accounts.admin_views import AdminAuditLogView, AdminUserListView, AdminUserRoleView, MfaOffView, SecurityStatusView
 from accounts.views import ContactView, ProfileView, V1HealthView
@@ -25,6 +25,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', HealthView.as_view(), name='health'),
+    path('health/ready/', ReadyView.as_view(), name='health_ready'),
     path('auth/', include('accounts.urls')),
     path('auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/', include('accounts.urls')),
@@ -33,6 +34,7 @@ urlpatterns = [
     path('api/v1/auth/', include('accounts.urls')),
     path('api/v1/auth/refresh/', TokenRefreshView.as_view(), name='api_v1_token_refresh'),
     path('api/v1/profile/', ProfileView.as_view(), name='api_v1_profile'),
+    path('api/v1/auth/delete-account/', DeleteAccountView.as_view(), name='auth_delete_account'),
     path('api/v1/contact/', ContactView.as_view(), name='api_v1_contact'),
     path('api/v1/auth/security/', SecurityStatusView.as_view(), name='auth_security'),
     path('api/v1/auth/security/mfa-off/', MfaOffView.as_view(), name='auth_mfa_off'),

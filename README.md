@@ -36,4 +36,12 @@ Afterwards check the live site: `npm run verify -- --api https://YOUR.onrender.c
 | `npm run push -- "message"` | Safe commit + push |
 | `npm run verify -- --api URL --site URL` | Test the LIVE deployment |
 
-More: `DEPLOY.md` (hosting), `SOCIAL_LOGIN_SETUP.md` (Google/GitHub login), `FINAL_NOTES.md` (what changed and was verified).
+More, all in `docs/`: `DEPLOY.md` (hosting), `SOCIAL_LOGIN_SETUP.md` (Google/GitHub login), `FEATURES.md` (what the app does), `FINAL_NOTES.md` (what changed and was verified), `QA_AUDIT_REPORT.md` (quality audit), `PRODUCTION_REPORT.md` (security, backup and launch checklist), `PRODUCTION_READINESS_PROMPT.md` (the audit prompt to reuse before each release).
+
+## Code map (frontend)
+- `frontend/src/context/` - app state, split by area: `useProfileState` (sign in, profile, settings, notifications), `useStudyState`, `useCareerState`, `useAiChat`; `AppContext.tsx` only connects them. `appMappers.ts` turns server data into app types (unit-tested).
+- `frontend/src/pages/` - one slim file per page. A big page has a folder next to it (`pages/learn/`, `discover/`, `aimentor/`) with its hook (`useXPage.ts`, state + handlers) and one component per tab or panel.
+- `frontend/src/components/` shared pieces, `services/` API clients, `data/` static content.
+
+## Backup and restore
+`npm run backup` writes a verified backup to `backups/` (database, uploads, MongoDB if used). `npm run backup:verify -- backups/<folder>` proves it restores. `npm run restore -- backups/<folder> --yes-overwrite` replaces live data (back up first).

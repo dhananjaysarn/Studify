@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAcademicData } from "../hooks/useAcademicData";
 import { useAppContext } from "../context/AppContext";
 import type { SearchResult } from "../types";
+import InstallAppButton from "./InstallAppButton";
 
 type TopbarProps = { sidebarCollapsed: boolean };
 
@@ -67,6 +68,7 @@ export default function Topbar({ sidebarCollapsed }: TopbarProps) {
 
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => setShowSearch(true)} aria-label="Search" className="rounded-xl p-2.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] md:hidden"><Search size={18} /></button>
+          <InstallAppButton variant="icon" />
 
           <div className="relative">
             <button type="button" onClick={() => setShowNotifications((c) => !c)} aria-label="Notifications" className="relative rounded-xl p-2.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)]">

@@ -63,9 +63,9 @@ export const reviewsService = {
       await api.post("/reviews/", { rating: data.rating, course: data.course, comment: data.comment });
     } catch (e) {
       const status = (e as { status?: number }).status;
-      if (status === 401) throw new Error("Please sign in to write a review.");
-      if (status === 409) throw new Error("You've already reviewed Studify. Thank you!");
-      throw new Error("Could not submit your review. Please try again.");
+      if (status === 401) throw new Error("Please sign in to write a review.", { cause: e });
+      if (status === 409) throw new Error("You've already reviewed Studify. Thank you!", { cause: e });
+      throw new Error("Could not submit your review. Please try again.", { cause: e });
     }
   },
 };

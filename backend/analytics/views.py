@@ -1,81 +1,61 @@
 from datetime import timedelta
 
+from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, Q, Sum
 from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 
+def _rate(part, total):
+    return round(part / total * 100) if total else None
+
+
 class DashboardAnalyticsView(APIView):
+    """Dashboard numbers. Each table is counted with ONE grouped query (not one query per number), so the cost stays flat as a student's data grows."""
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        assignments = request.user.assignments.all()
-        tasks = request.user.productivity_tasks.all()
-        goals = request.user.goals.all()
-        subjects = request.user.subjects.all()
-        attendance = request.user.attendance_records.all()
-        results = request.user.academic_results.all()
-        notes = request.user.notes.all()
-        materials = request.user.study_materials.all()
-        skills = request.user.career_skills.all()
-        projects = request.user.projects.all()
-        certifications = request.user.certifications.all()
-        total_tasks = tasks.count()
-        total_goals = goals.count()
+        user = request.user
+        now = timezone.now()
+        today = timezone.localdate()
+        a = user.assignments.aggregate(
+            total=Count("id"), completed=Count("id", filter=Q(status="completed")),
+            overdue=Count("id", filter=Q(deadline__lt=now) & ~Q(status="completed")),
+            upcoming=Count("id", filter=Q(deadline__date__gte=today, deadline__date__lte=today + timedelta(days=7)) & ~Q(status="completed")),
+        )
+        t = user.productivity_tasks.aggregate(total=Count("id"), completed=Count("id", filter=Q(completed=True)))
+        g = user.goals.aggregate(total=Count("id"), completed=Count("id", filter=Q(status="completed")))
+        subj = user.subjects.aggregate(total=Count("id"), progress=Avg("progress"))
+        att = user.attendance_records.aggregate(total=Count("id"), attended=Count("id", filter=Q(attended=True)))
+        res = user.academic_results.aggregate(
+            total=Count("id"), pct=Avg(ExpressionWrapper(F("marks") * 100.0 / F("total_marks"), output_field=FloatField())),
+        )
+        notes = user.notes.count()
+        mats = user.study_materials.aggregate(total=Count("id"), saved=Count("id", filter=Q(saved=True)))
+        skills = user.career_skills.aggregate(total=Count("id"), avg=Avg("progress"))
         return Response({
-            "assignments": {
-                "total": assignments.count(),
-                "completed": assignments.filter(status="completed").count(),
-                "overdue": assignments.filter(
-                    deadline__lt=timezone.now()
-                ).exclude(status="completed").count(),
-            },
-            "productivity": {
-                "tasks_total": total_tasks,
-                "tasks_completed": tasks.filter(completed=True).count(),
-                "completion_rate": (
-                    round(tasks.filter(completed=True).count() / total_tasks * 100)
-                    if total_tasks else None
-                ),
-            },
-            "goals": {
-                "total": total_goals,
-                "completed": goals.filter(status="completed").count(),
-                "completion_rate": (
-                    round(goals.filter(status="completed").count() / total_goals * 100)
-                    if total_goals else None
-                ),
-            },
+            "assignments": {"total": a["total"], "completed": a["completed"], "overdue": a["overdue"]},
+            "productivity": {"tasks_total": t["total"], "tasks_completed": t["completed"], "completion_rate": _rate(t["completed"], t["total"])},
+            "goals": {"total": g["total"], "completed": g["completed"], "completion_rate": _rate(g["completed"], g["total"])},
             "academic": {
-                "subjects": subjects.count(),
-                "attendance_sessions": attendance.count(),
-                "attendance_rate": round(attendance.filter(attended=True).count() / attendance.count() * 100, 2) if attendance.exists() else None,
-                "results_count": results.count(),
-                "average_marks": round(sum(float(item.marks / item.total_marks * 100) for item in results) / results.count(), 2) if results.exists() else None,
-                "progress": round(sum(subject.progress for subject in subjects) / subjects.count()) if subjects.exists() else None,
+                "subjects": subj["total"],
+                "attendance_sessions": att["total"],
+                "attendance_rate": round(att["attended"] / att["total"] * 100, 2) if att["total"] else None,
+                "results_count": res["total"],
+                "average_marks": round(res["pct"], 2) if res["total"] else None,
+                "progress": round(subj["progress"]) if subj["total"] else None,
             },
-            "learning": {
-                "notes": notes.count(),
-                "materials": materials.count(),
-                "saved_materials": materials.filter(saved=True).count(),
-            },
+            "learning": {"notes": notes, "materials": mats["total"], "saved_materials": mats["saved"]},
             "career": {
-                "skills": skills.count(),
-                "skill_readiness": round(sum(skill.progress for skill in skills) / skills.count()) if skills.exists() else None,
-                "projects": projects.count(),
-                "certifications": certifications.count(),
-                "profile_ready": bool(getattr(request.user, "career_profile", None)),
+                "skills": skills["total"],
+                "skill_readiness": round(skills["avg"]) if skills["total"] else None,
+                "projects": user.projects.count(),
+                "certifications": user.certifications.count(),
+                "profile_ready": bool(getattr(user, "career_profile", None)),
             },
-            "upcoming_deadlines": assignments.filter(
-                deadline__date__gte=timezone.localdate(),
-                deadline__date__lte=timezone.localdate() + timedelta(days=7),
-            ).exclude(status="completed").count(),
-            "data_state": (
-                "available"
-                if assignments.exists() or tasks.exists() or goals.exists()
-                else "insufficient_data"
-            ),
+            "upcoming_deadlines": a["upcoming"],
+            "data_state": "available" if (a["total"] or t["total"] or g["total"]) else "insufficient_data",
         })
 
 

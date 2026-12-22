@@ -1,14 +1,14 @@
 import ThemedSelect from "../components/ui/ThemedSelect";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  HelpCircle,
-  Mail,
-  MessageSquare,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Mail, Send } from "lucide-react";
+
+
+
+
+
+
+
+
+
 import { useState } from "react";
 import { api } from "../services/api";
 

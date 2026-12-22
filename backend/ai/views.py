@@ -5,23 +5,66 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import usage as ai_usage
 from .models import Conversation, Message
-from .services import generate_ai_response
+from .services import generate_ai_response, generate_verified_response
 from .context import StudentContextService
+
+
+# Answers where a wrong detail hurts a student are checked by several AI services and merged into one final answer.
+# Override with AI_VERIFY_TASKS="a,b" (empty = none). Any request can also ask for it with "verify": true.
+def verify_wanted(task: str, flag) -> bool:
+    import os
+    if str(flag).lower() in ("1", "true", "yes"):
+        return True
+    tasks = os.getenv("AI_VERIFY_TASKS", "paper_answers,doubt,exam_questions,career_roadmap,interview_feedback")
+    return task in {t.strip() for t in tasks.split(",") if t.strip()}
 
 
 class AIConfigurationError(Exception):
     pass
 
 
-def generate_with_gemini(prompt: str, previous_interaction_id: str = "") -> tuple[str, str]:
+def generate_with_gemini(prompt: str, previous_interaction_id: str = "", verify: bool = False) -> tuple[str, str]:
     try:
+        if verify:
+            return generate_verified_response(prompt, previous_interaction_id)
         return generate_ai_response(prompt, previous_interaction_id)
     except (ValueError, OSError) as exc:
         raise AIConfigurationError("AI service is temporarily unavailable.") from exc
 
 
-class ChatView(APIView):
+class AIBudgetMixin:
+    """Binds the signed-in student to every AI call made while serving the request, and refuses when today's token allowance is used up."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        ai_usage.bind(request.user)
+        try:
+            ai_usage.check_quota(request.user)
+        except ai_usage.QuotaExceeded as exc:
+            from rest_framework.exceptions import Throttled
+
+            raise Throttled(detail=str(exc)) from exc
+
+
+class UsageView(APIView):
+    """GET /ai/usage/ - the student's own token use; admins can add ?scope=all for the whole site, including estimated cost."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        from accounts.permissions import get_role
+
+        days = min(90, max(1, int(request.query_params.get("days", 30) or 30))) if str(request.query_params.get("days", "30")).isdigit() else 30
+        if request.query_params.get("scope") == "all":
+            if get_role(request.user) not in ("admin", "super_admin"):
+                return Response({"message": "Admins only."}, status=status.HTTP_403_FORBIDDEN)
+            return Response(ai_usage.summary(None, days))
+        return Response(ai_usage.summary(request.user.id, days))
+
+
+class ChatView(AIBudgetMixin, APIView):
     permission_classes = (permissions.IsAuthenticated,)
     throttle_scope = "ai"
 
@@ -40,7 +83,7 @@ class ChatView(APIView):
         else:
             conversation = Conversation.objects.create(student=request.user, title=message[:80])
 
-        Message.objects.create(conversation=conversation, role="student", content=message)
+        student_message = Message.objects.create(conversation=conversation, role="student", content=message)
         history = list(conversation.messages.order_by("-created_at").values("role", "content")[:12])
         conversation_prompt = "\n".join(f"{item['role']}: {item['content']}" for item in reversed(history))
         context = StudentContextService(request.user).build(request.data.get("context_areas"))
@@ -54,8 +97,13 @@ class ChatView(APIView):
                 "You are Studify's educational assistant. Answer clearly and safely. "
                 "Do not claim access to information that is not in the conversation.\n\n" + prompt,
                 conversation.provider_interaction_id,
+                verify=str(request.data.get("verify", "")).lower() in ("1", "true", "yes"),
             )
         except AIConfigurationError as exc:
+            # Nothing was answered: remove what this attempt saved so a retry does not leave duplicate questions or empty chats.
+            student_message.delete()
+            if not conversation_id:
+                conversation.delete()
             return Response({"message": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         if isinstance(provider_result, tuple):
@@ -162,7 +210,26 @@ SAFETY_RULES = (
 )
 
 
-class ToolView(APIView):
+def parse_model_json(text: str):
+    """Models often wrap JSON in ```fences``` or add a sentence before/after it. Returns a dict, or None when there is none."""
+    cleaned = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    try:
+        value = json.loads(cleaned)
+        return value if isinstance(value, dict) else None
+    except json.JSONDecodeError:
+        pass
+    decoder = json.JSONDecoder()
+    for match in list(re.finditer(r"\{", cleaned))[:25]:
+        try:
+            value, _ = decoder.raw_decode(cleaned[match.start():])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return None
+
+
+class ToolView(AIBudgetMixin, APIView):
     permission_classes = (permissions.IsAuthenticated,)
     throttle_scope = "ai"  # every call costs money: cap per student
 
@@ -187,13 +254,14 @@ class ToolView(APIView):
             f"Account context: {json.dumps(context, default=str)[:3000]}\n\nInput: {payload}{extra}"
         )
         try:
-            text, _ = generate_ai_response(prompt)
+            if verify_wanted(task, request.data.get("verify")):
+                text, _ = generate_verified_response(prompt)
+            else:
+                text, _ = generate_ai_response(prompt)
         except (ValueError, OSError):
             return Response({"message": "AI service is temporarily unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        cleaned = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
-        try:
-            result = json.loads(cleaned)
-        except json.JSONDecodeError:
+        result = parse_model_json(text)
+        if result is None:
             result = {"answer": text}
         return Response({"task": task, "result": result})
 
@@ -217,7 +285,7 @@ def sniff_image(data: bytes):
     return None
 
 
-class PhotoDoubtView(APIView):
+class PhotoDoubtView(AIBudgetMixin, APIView):
     """Photo of a question -> step-by-step explanation."""
     permission_classes = (permissions.IsAuthenticated,)
     throttle_scope = "photo"

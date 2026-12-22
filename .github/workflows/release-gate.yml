@@ -1,0 +1,142 @@
+# Mandatory checks before a release. Runs on pull requests, pushes to main, or by hand (Actions > Release gate > Run workflow).
+# The "live" job runs only by hand: it needs real SMTP and AI secrets and sends a real email.
+name: Release gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      test_email:
+        description: Address that receives the SMTP delivery test
+        required: false
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: studify }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/studify?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r backend/requirements.txt pip-audit
+      - run: pip-audit -r backend/requirements.txt
+      - name: Deployment checks with production settings
+        working-directory: backend
+        env:
+          DJANGO_DEBUG: "false"
+          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-0123456789abcdefghijklmnopqrstuvwxyz
+          EMAIL_HOST: smtp.example.invalid   # nothing is sent; without a host the check rejects the dummy mailer
+        run: python manage.py check --deploy --fail-level ERROR
+      - run: python manage.py makemigrations --check --dry-run
+        working-directory: backend
+      - run: python manage.py migrate --noinput
+        working-directory: backend
+      - name: Full test suite on PostgreSQL and Redis
+        working-directory: backend
+        env:
+          REDIS_URL: redis://localhost:6379/0
+        run: python manage.py test --noinput -v 2
+      - name: Install MongoDB database tools
+        run: |
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg --dearmor -o /usr/share/keyrings/mongodb.gpg
+          echo "deb [signed-by=/usr/share/keyrings/mongodb.gpg] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb.list
+          sudo apt-get update && sudo apt-get install -y mongodb-database-tools
+      - name: Backup and restore drill (throwaway databases)
+        env:
+          MONGODB_URI: mongodb://localhost:27017
+          PRIVATE_MEDIA_ROOT: ${{ runner.temp }}/private
+          MEDIA_ROOT: ${{ runner.temp }}/media
+          BACKUP_DIR: ${{ runner.temp }}/backups
+        run: bash scripts/restore_drill.sh
+
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npx tsc -b
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Performance report (home page, phone profile; report only)
+        working-directory: frontend
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          timeout 60 bash -c 'until curl -sf http://localhost:4173 >/dev/null; do sleep 1; done'
+          npx --yes lighthouse@12 http://localhost:4173 --output=html --output-path=../lighthouse.html --chrome-flags="--headless=new"
+      - uses: actions/upload-artifact@v4
+        with: { name: lighthouse, path: lighthouse.html }
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -r backend/requirements.txt -r e2e/requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: npm ci
+        working-directory: frontend
+      - name: Flows, accessibility and phone layout
+        run: pytest e2e -v
+
+  live:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    env:
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-0123456789abcdefghijklmnopqrstuvwxyz
+      EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+      EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+      EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+      EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+      DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r backend/requirements.txt
+      - name: SMTP delivery (check the inbox afterwards)
+        working-directory: backend
+        env:
+          TO: ${{ inputs.test_email }}
+        run: |
+          test -n "$EMAIL_HOST" && test -n "$TO" || { echo "NOT TESTED: set the EMAIL_HOST secret and give a test address."; exit 1; }
+          python manage.py sendtestemail "$TO"
+      - name: Live AI providers
+        if: always()
+        working-directory: backend
+        run: python manage.py check_ai

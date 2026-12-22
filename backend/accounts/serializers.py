@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
+from .jwt_auth import needs_second_factor
 from .models import UserProfile
 
 User = get_user_model()
@@ -28,14 +29,16 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    def validate_password(self, value):
+    def validate(self, attrs):
         from django.contrib.auth.password_validation import validate_password
         from django.core.exceptions import ValidationError as DjangoValidationError
+        # The unsaved user lets the validators reject a password built from the person's own name or email.
+        candidate = User(username=attrs["email"], email=attrs["email"], first_name=attrs["name"])
         try:
-            validate_password(value)
+            validate_password(attrs["password"], user=candidate)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError(list(exc.messages))
-        return value
+            raise serializers.ValidationError({"password": list(exc.messages)})
+        return attrs
 
     def validate_email(self, value):
         value = value.lower().strip()
@@ -70,6 +73,8 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError("Invalid email or password.")
         if not user.is_active:
             raise serializers.ValidationError("This account is inactive.")
+        if needs_second_factor(user):
+            raise serializers.ValidationError("This account uses two-step verification. Sign in with the secure sign-in.")
         attrs["user"] = user
         return attrs
 

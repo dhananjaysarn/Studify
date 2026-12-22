@@ -10,3 +10,9 @@ backend/media/
 .pytest_cache/
 *.log
 .DS_Store
+
+backups/
+
+# local development secret and Redis snapshots
+.dev_secret_key
+*.rdb

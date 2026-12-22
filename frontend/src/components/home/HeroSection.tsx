@@ -15,7 +15,7 @@ export default function HeroSection() {
           </div>
 
           <h1 className="mt-6 text-4xl font-extrabold tracking-[-0.04em] text-[var(--color-text)] sm:text-5xl lg:text-6xl/tight">
-            <WordsPullUp text="Study smarter." />
+            <WordsPullUp text="Study smarter." />{" "}
             <br />
             <span className="text-[var(--color-primary)]">
               <WordsPullUp text="Own your student journey." delay={0.4} />

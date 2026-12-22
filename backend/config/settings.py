@@ -10,11 +10,16 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import importlib.util
+import logging
 import os
 from pathlib import Path
-from urllib.parse import urlparse
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+
+from config.database import database_from_url
+from config.secret import load_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,18 +29,21 @@ load_dotenv(BASE_DIR / ".env")
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv(
-    "DJANGO_SECRET_KEY",
-    "dev-only-key-change-in-production-9f3b2c1a7e6d4f8a2c7b1e5d9f3a6c8b",
-)
+# Safe by default: debug is OFF unless DJANGO_DEBUG=true. `manage.py` (local work, tests) switches it on for you, production servers (gunicorn) do not.
+DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
+# SECURITY WARNING: keep the secret key used in production secret! No key is written in the code (see config/secret.py).
+SECRET_KEY = load_secret_key(os.getenv("DJANGO_SECRET_KEY", ""), debug=DEBUG, dev_key_file=BASE_DIR / ".dev_secret_key")
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
 if DEBUG and "testserver" not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append("testserver")
+
+
+# Render sets this to the service's own host name, so a new or renamed service is not rejected.
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 
 # Application definition
@@ -72,9 +80,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'config.ops.RequestLogMiddleware',
+    'config.security_headers.SecurityHeadersMiddleware',
+    'config.middleware_nul.RejectNulQueryMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'config.admin_lockout.AdminLoginLockout',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -111,25 +124,21 @@ DATABASES = {
     },
 }
 database_url = os.getenv("DATABASE_URL", "").strip()
-if database_url.startswith(("postgres://", "postgresql://")):
-    parsed_database_url = urlparse(database_url)
-    DATABASES["default"] = {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": parsed_database_url.path.lstrip("/"),
-        "USER": parsed_database_url.username or "",
-        "PASSWORD": parsed_database_url.password or "",
-        "HOST": parsed_database_url.hostname or "",
-        "PORT": str(parsed_database_url.port or 5432),
-        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
-        "OPTIONS": {"sslmode": os.getenv("DB_SSLMODE", "require")},
-    }
+postgres = database_from_url(database_url, conn_max_age=int(os.getenv("DB_CONN_MAX_AGE", "60")), sslmode=os.getenv("DB_SSLMODE", ""))
+if postgres:
+    DATABASES["default"] = postgres
+elif not DEBUG and not database_url:
+    logging.getLogger("studify").warning("DATABASE_URL is not set: using a local SQLite file, which is lost on hosts with temporary disks.")
 
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
-    # Only rule set: one small letter, one capital letter, one number, one special symbol.
+    # Applied wherever a password is SET (registration, admin, createsuperuser). Existing passwords keep working.
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'accounts.validators.CharacterRulesValidator'},
 ]
 
@@ -152,21 +161,50 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT") or BASE_DIR / "media")  # point at a persistent disk in production (Render free disks are wiped on every restart)
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Set EMAIL_HOST to send real mail. Without it: printed to the terminal in local work, and discarded in production
+# (printing there would put private links in the logs). Sign-up and password-reset mail is sent by Supabase, not by Django.
+EMAIL_HOST_NAME = os.getenv("EMAIL_HOST", "").strip()
+if EMAIL_HOST_NAME:
+    _tls_off = os.getenv("EMAIL_USE_TLS", "true").strip().lower() == "false"
+    _use_ssl = os.getenv("EMAIL_USE_SSL", "false").strip().lower() == "true"
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": {
+        "host": EMAIL_HOST_NAME, "port": int(os.getenv("EMAIL_PORT") or (465 if _use_ssl else 587)),
+        "username": os.getenv("EMAIL_HOST_USER", ""), "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+        "use_tls": not (_tls_off or _use_ssl), "use_ssl": _use_ssl, "timeout": 10}}}
+else:
+    MAILERS = {"default": {"BACKEND": f"django.core.mail.backends.{'console' if DEBUG else 'dummy'}.EmailBackend"}}
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL") or "Studify <no-reply@localhost>"
+
+# Changing or clearing a password ends the sessions issued before it.
+SIMPLE_JWT = {"CHECK_REVOKE_TOKEN": True}
+
+# Django's default hides server errors from the console when DEBUG is off; send them to the host's log viewer.
+from config.ops import init_sentry, logging_config  # noqa: E402
+
+LOGGING = logging_config(DEBUG)
+init_sentry()
 
 # Supabase Auth (identity, social login, MFA). Public project URL; the JWT secret is only for legacy HS256 projects.
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "").strip()
+# How many proxies sit in front of the app (Render: 1). Only the address added by OUR proxy is trusted for rate limits and lockouts.
+TRUSTED_PROXY_COUNT = max(0, int(os.getenv("TRUSTED_PROXY_COUNT", "0") or 0))
 REQUIRE_VERIFIED_EMAIL = os.getenv("REQUIRE_VERIFIED_EMAIL", "true").strip().lower() == "true"
 ENFORCE_PRIVILEGED_MFA = os.getenv("ENFORCE_PRIVILEGED_MFA", "true").strip().lower() == "true"
 
 REST_FRAMEWORK = {
+    'DEFAULT_PARSER_CLASSES': (
+        'config.parsers.ObjectJSONParser',
+        'rest_framework.parsers.FormParser',
+        'rest_framework.parsers.MultiPartParser',
+    ),
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,  # 0 = use the socket address only (X-Forwarded-For can be forged)
     "DEFAULT_THROTTLE_CLASSES": (
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -175,7 +213,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "photo": "10/min", "library": "40/min", "ai": "30/min", "login": "120/min", "register": "100/hour"},
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "accounts.supabase_auth.SupabaseAuthentication",
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "accounts.jwt_auth.StudifyJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -190,7 +228,7 @@ if _THROTTLE_MULTIPLIER > 1:
     }
 
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")  # a copied address often ends in "/", which is not a valid origin
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
@@ -232,6 +270,8 @@ LIBRARY_URLS = {
     "adzuna": os.getenv("LIBRARY_ADZUNA_URL", "https://api.adzuna.com"),
     "remotive": os.getenv("LIBRARY_REMOTIVE_URL", "https://remotive.com"),
     "arbeitnow": os.getenv("LIBRARY_ARBEITNOW_URL", "https://www.arbeitnow.com"),
+    "themuse": os.getenv("LIBRARY_THEMUSE_URL", "https://www.themuse.com"),
+    "coursera": os.getenv("LIBRARY_COURSERA_URL", "https://api.coursera.org"),
 }
 # Optional FREE keys (each switches a feature on or raises a quota). Never sent to the browser, never logged.
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()        # Google Cloud Console > YouTube Data API v3 (free daily quota)
@@ -243,7 +283,10 @@ ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "").strip()
 # Shared cache for chat typing indicators, message rate limits and e-mail lookup limits.
 # Local memory is fine for one server process. With several processes set REDIS_URL (and `pip install redis`) so every process shares the same state.
 if os.environ.get("REDIS_URL"):
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}}
+    # If Redis goes down the site stays up: see config/cache.py.
+    CACHES = {"default": {"BACKEND": "config.cache.ResilientRedisCache", "LOCATION": os.environ["REDIS_URL"]}}
+elif not DEBUG:
+    logging.getLogger("studify").warning("REDIS_URL is not set: rate limits and chat state are kept per server process, so with N workers a student gets N times the limit. Set REDIS_URL when you run more than one process.")
 
 # Where uploaded chat files and voice notes live. They are never served as public URLs: every download goes through an authenticated view.
 # Default: a private folder next to the project (back it up, and mount a persistent disk when you deploy).
@@ -252,12 +295,20 @@ if os.environ.get("REDIS_URL"):
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    "private": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": str(BASE_DIR / "private_media"), "base_url": None}},
+    "private": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": str(os.getenv("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media"), "base_url": None}},
 }
 if os.environ.get("CHAT_FILES_BUCKET"):
+    if not (importlib.util.find_spec("storages") and importlib.util.find_spec("boto3")):
+        raise ImproperlyConfigured("CHAT_FILES_BUCKET needs extra packages: pip install django-storages boto3")
     STORAGES["private"] = {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {
         "bucket_name": os.environ["CHAT_FILES_BUCKET"], "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL") or None,
         "region_name": os.environ.get("AWS_S3_REGION_NAME") or None, "default_acl": "private", "querystring_auth": True, "file_overwrite": False}}
+
+# Render's disk is temporary unless a persistent disk is mounted and these paths point at it.
+if os.getenv("RENDER") and not DEBUG:
+    _temporary = [n for n in ("MEDIA_ROOT", "PRIVATE_MEDIA_ROOT") if not os.getenv(n) and not (n == "PRIVATE_MEDIA_ROOT" and os.getenv("CHAT_FILES_BUCKET"))]
+    if _temporary:
+        logging.getLogger("studify").warning("%s not set: uploaded files are deleted at every restart or deploy.", ", ".join(_temporary))
 
 # Web Push alerts for closed tabs. Generate keys with `python manage.py generate_vapid`. Leave unset to switch the feature off.
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")

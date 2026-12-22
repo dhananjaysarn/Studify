@@ -10,8 +10,8 @@ class SubjectSerializer(serializers.ModelSerializer):
         exclude = ("student",)
 
     def get_attendance(self, obj):
-        total = obj.attendance_records.count()
-        attended = obj.attendance_records.filter(attended=True).count()
+        records = list(obj.attendance_records.all())  # uses the prefetch
+        total, attended = len(records), sum(r.attended for r in records)
         return round(attended / total * 100, 2) if total else 0
 
     def validate_progress(self, value):

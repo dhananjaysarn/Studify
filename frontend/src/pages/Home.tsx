@@ -158,7 +158,7 @@ export default function Home() {
           <video
             className="absolute inset-0 h-full w-full object-cover"
             src={`${import.meta.env.BASE_URL}videos/hero.mp4`}
-            poster={`${import.meta.env.BASE_URL}videos/hero-poster.jpg`}
+            poster={`${import.meta.env.BASE_URL}videos/hero-poster.webp`}
             autoPlay
             muted
             loop

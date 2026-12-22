@@ -10,7 +10,7 @@ import { PASSWORD_RULES, PASSWORD_RULES_MESSAGE, passwordMeetsRules } from "../u
 const field = "w-full rounded-xl border border-[var(--color-border)] bg-transparent px-4 py-3 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-primary)]";
 
 export default function Register() {
-  const { register } = useAppContext();
+  const { register, getAuthError } = useAppContext();
   const navigate = useNavigate();
   const [f, setF] = useState({ name: "", email: "", password: "", confirm: "" });
   const [terms, setTerms] = useState(false);
@@ -36,7 +36,7 @@ export default function Register() {
     }
     const ok = await register(f.name, f.email, f.password);
     setLoading(false);
-    if (ok) navigate("/dashboard"); else setError("Registration failed. Please try again.");
+    if (ok) navigate("/dashboard"); else setError(getAuthError() || "Registration failed. Please try again.");
   }
 
   if (done) return (

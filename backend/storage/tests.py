@@ -61,6 +61,15 @@ class DocStoreTests(APITestCase):
             did = docstore.put(self.a.id, "saved_ai", {"title": "kept"})
         self.assertEqual(PgDocument.objects.filter(doc_id=did).count(), 1)
 
+    def test_mongo_read_error_falls_back_to_postgres_instead_of_500(self):
+        docstore.put(self.a.id, "files", {"name": "a.txt", "category": "notes"})
+        PgDocument.objects.create(doc_id="pgdoc", owner_id=self.a.id, collection="files", key="", data={"name": "b.txt", "category": "notes"})
+        docstore._health.update(at=timezone.now().timestamp(), ok=True)
+        with patch.object(self.mongo["t"]["docs"].__class__, "find", side_effect=RuntimeError("atlas auth failed")):
+            rows = docstore.find(self.a.id, "files")  # must not raise
+        self.assertEqual([r["data"]["name"] for r in rows], ["b.txt"])
+        self.assertFalse(docstore._health["ok"])  # marked down so the next calls skip MongoDB for a while
+
     def test_crosscheck_finds_each_kind_of_problem_and_repairs(self):
         ok = docstore.put(self.a.id, "saved_ai", {"title": "ok"})
         gone = docstore.put(self.a.id, "saved_ai", {"title": "gone"})
@@ -169,6 +178,6 @@ class StorageApiTests(APITestCase):
         from storage import docstore as ds
         ds.put(self.a.id, "activity", {"type": "exam_attempt", "detail": "OS 3/10"})
         with patch("ai.views.generate_ai_response", return_value=("{\"answer\": \"ok\"}", "m")) as g:
-            r = self.client.post("/api/v1/ai/tools/", {"task": "doubt", "input": {"text": "x"}}, format="json")
+            r = self.client.post("/api/v1/ai/tools/", {"task": "flashcards", "input": {"text": "x"}}, format="json")
         self.assertEqual(r.status_code, 200)
         self.assertIn("exam_attempt", g.call_args[0][0])

@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
 import { useEffect } from "react";
+import InstallAppButton from "../InstallAppButton";
 
 export default function PublicNavbar() {
   const location = useLocation();
@@ -48,14 +49,16 @@ export default function PublicNavbar() {
           <img
             src={`${import.meta.env.BASE_URL}studify-logo.svg`}
             alt=""
-            className="public-header-logo h-auto w-[7.5rem] sm:w-[10rem]"
+            width={360}
+            height={80}
+            className="public-header-logo h-auto w-[6.4rem] min-[420px]:w-[7.5rem] sm:w-[10rem]"
           />
         </Link>
 
         {/* Desktop Navigation */}
         <nav
           aria-label="Public Main Navigation"
-          className="public-header-nav flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto rounded-full p-1 sm:gap-2"
+          className="public-header-nav flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto sm:justify-center rounded-full p-1 sm:gap-2"
         >
           {navLinks.map((link) => {
             const active = isActive(link.path);
@@ -94,7 +97,8 @@ export default function PublicNavbar() {
         </nav>
 
         {/* Account access stays available across desktop and mobile screens */}
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <InstallAppButton />
           {isAuthenticated ? (
             <Link
               to="/dashboard"

@@ -1,9 +1,9 @@
 import ThemedSelect from "../components/ui/ThemedSelect";
 import ThemedDateTimePicker from "../components/ui/ThemedDateTimePicker";
 import PageAICard from "../components/PageAICard";
-import {
-  Award, Check, CirclePlay, FolderKanban, Plus, RotateCcw, Target, TrendingUp, BookOpen, Sparkles, Trash2,
-} from "lucide-react";
+import { Award, Check, CirclePlay, FolderKanban, Plus, RotateCcw, BookOpen, Sparkles, Trash2 } from "lucide-react";
+
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "../components/Card";

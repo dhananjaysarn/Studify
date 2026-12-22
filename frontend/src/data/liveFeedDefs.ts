@@ -5,13 +5,13 @@ export type Opt = { value: string; label: string };
 export type FeedDef = {
   id: string; label: string; icon: string; hint: string; fetch: FeedFn;
   topics?: Opt[]; topicLabel?: string; dated?: boolean; clientSearch?: boolean; sourceName: string; sourceUrl: string;
-  placeholder?: string; ai?: (i: FeedItem) => string; aiLabel?: string;
+  placeholder?: string; ai?: (i: FeedItem) => string; aiLabel?: string; personal?: boolean;
 };
 
 const LANGS: Opt[] = [{ value: "", label: "Any language" }, { value: "javascript", label: "JavaScript" }, { value: "typescript", label: "TypeScript" }, { value: "python", label: "Python" }, { value: "java", label: "Java" }, { value: "c++", label: "C++" }, { value: "go", label: "Go" }];
 const SUBJECTS: Opt[] = ["Mathematics", "Physics", "Chemistry", "Biology", "Computer science", "Electronics", "Economics", "Engineering"].map((s) => ({ value: s, label: s }));
 
-export const discoverFeeds: FeedDef[] = [
+const baseDiscover: FeedDef[] = [
   { id: "jobs", label: "Jobs & internships", icon: "💼", hint: "Real openings from Remotive and Arbeitnow, newest first.", fetch: F.jobs, dated: true, sourceName: "Remotive", sourceUrl: "https://remotive.com",
     topicLabel: "Role", topics: [{ value: "", label: "All roles" }, { value: "intern", label: "Internships" }, { value: "frontend", label: "Frontend" }, { value: "backend", label: "Backend" }, { value: "data", label: "Data" }, { value: "design", label: "Design" }, { value: "devops", label: "DevOps" }],
     placeholder: "Search jobs (e.g. react, python, analyst)", aiLabel: "Prep me", ai: (i) => `I want to apply for "${i.title}" (${i.subtitle}). Tell me which skills to show, and write a 5-line application message.` },
@@ -28,6 +28,24 @@ export const discoverFeeds: FeedDef[] = [
     placeholder: "Filter these articles", aiLabel: "Summarise", ai: (i) => `Give me flash notes on the article "${i.title}".` },
 ];
 
+const ROLES: Opt[] = [{ value: "", label: "All roles" }, { value: "frontend", label: "Frontend" }, { value: "backend", label: "Backend" }, { value: "data", label: "Data" }, { value: "design", label: "Design" }, { value: "devops", label: "DevOps" }];
+
+/** Jobs, internships, courses and skills-in-demand: real postings, checked live, matched to the student's own skills. */
+export const personalFeeds = (skills: string[], role: string): FeedDef[] => [
+  { id: "jobs", label: "Jobs", icon: "💼", hint: "Real openings, newest first, ranked by how well they match your skills. Old postings are removed.", fetch: F.backendFeed("jobs", skills, role, F.jobs), dated: true, personal: true, sourceName: "Remotive", sourceUrl: "https://remotive.com",
+    topicLabel: "Role", topics: ROLES, placeholder: `Search jobs (default: ${role || "your target role"})`, aiLabel: "Am I ready?", ai: (i) => `Compare my skills with this opening: "${i.title}" at ${i.subtitle}. What is my gap and what should I do this week? Then write a 5-line application message.` },
+  { id: "interns", label: "Internships", icon: "🎯", hint: "Internship, trainee and fresher roles only, with posting dates and skill match.", fetch: F.backendFeed("internships", skills, role), dated: true, personal: true, sourceName: "The Muse", sourceUrl: "https://www.themuse.com/jobs?level=Internship",
+    topicLabel: "Field", topics: ROLES, placeholder: `Search internships (default: ${role || "your target role"})`, aiLabel: "Prep me", ai: (i) => `I want to apply for the internship "${i.title}" (${i.subtitle}). Which of my skills should I show and what should I learn first?` },
+  { id: "courses", label: "Courses", icon: "🎓", hint: "Live course catalogue and video courses. Pick a topic or search.", fetch: F.backendFeed("courses", skills, role), dated: false, personal: true, sourceName: "Coursera", sourceUrl: "https://www.coursera.org",
+    topicLabel: "Topic", topics: [{ value: "", label: "For my role" }, { value: "python", label: "Python" }, { value: "web development", label: "Web development" }, { value: "data science", label: "Data science" }, { value: "machine learning", label: "Machine learning" }, { value: "cloud", label: "Cloud" }, { value: "communication skills", label: "Communication" }],
+    placeholder: "Search courses (e.g. SQL, react)", aiLabel: "Is it worth it?", ai: (i) => `Is the course "${i.title}" worth my time as a student targeting ${role || "my role"}? What will I be able to do after it?` },
+  { id: "skills", label: "Skills in demand", icon: "📊", hint: "Counted from the live openings right now. Green = you already list it, amber = a gap.", fetch: F.backendFeed("skills", skills, role), dated: false, personal: true, sourceName: "Live postings", sourceUrl: "https://remotive.com",
+    placeholder: `Role to analyse (default: ${role || "your target role"})`, aiLabel: "Learning plan", ai: (i) => `Make a 2-week plan for me to learn ${i.title} from scratch, with free resources.` },
+];
+
+export const discoverFeedsFor = (skills: string[] = [], role = ""): FeedDef[] => [...personalFeeds(skills, role), ...baseDiscover.slice(1)];
+export const discoverFeeds: FeedDef[] = discoverFeedsFor();
+
 export const learnFeeds = (mySubjects: string[] = []): FeedDef[] => {
   const subj: Opt[] = [...new Set([...mySubjects, ...SUBJECTS.map((s) => s.value)])].slice(0, 14).map((s) => ({ value: s, label: s }));
   return [
@@ -38,6 +56,8 @@ export const learnFeeds = (mySubjects: string[] = []): FeedDef[] => {
       topicLabel: "Subject", topics: subj, placeholder: "Search papers (e.g. machine learning)", aiLabel: "Flash notes", ai: (i) => `Give me flash notes on this paper in simple words: "${i.title}".` },
     { id: "books", label: "Free books", icon: "📖", hint: "Books you can read or borrow free online.", fetch: F.books, dated: false, sourceName: "Open Library", sourceUrl: "https://openlibrary.org",
       topicLabel: "Subject", topics: subj, placeholder: "Search books or authors", aiLabel: "Is it good?", ai: (i) => `Is the book "${i.title}" suitable for a first-year student? What chapters matter most?` },
+    { id: "courses", label: "Courses", icon: "🎓", hint: "Live courses and video lectures for the subject you pick.", fetch: F.backendFeed("courses"), dated: false, sourceName: "Coursera", sourceUrl: "https://www.coursera.org",
+      topicLabel: "Subject", topics: subj, placeholder: "Search a course (e.g. calculus)", aiLabel: "Is it worth it?", ai: (i) => `Is the course "${i.title}" a good fit for me this semester? What will I learn?` },
     { id: "explain", label: "Explainers", icon: "💡", hint: "Quick, cited summaries from Wikipedia.", fetch: F.explainers, dated: false, sourceName: "Wikipedia", sourceUrl: "https://wikipedia.org",
       topicLabel: "Subject", topics: [{ value: "", label: "Any subject" }, ...subj], placeholder: "Type a topic (e.g. Fourier transform)", aiLabel: "Quiz me", ai: (i) => `Make a 5-question quiz on "${i.title}".` },
     { id: "tutorials", label: "Tutorials", icon: "🎓", hint: "Top beginner tutorials this week.", fetch: F.articles, dated: true, clientSearch: true, sourceName: "DEV", sourceUrl: "https://dev.to",
@@ -49,8 +69,11 @@ export const learnFeeds = (mySubjects: string[] = []): FeedDef[] => {
 export const growFeeds = (skills: string[], role: string): FeedDef[] => {
   const mine: Opt[] = skills.slice(0, 10).map((s) => ({ value: s, label: s }));
   return [
-    { id: "g-jobs", label: `Openings for ${role || "me"}`, icon: "💼", hint: "Live openings that match your target role. Pick one of your skills to narrow them.", fetch: (x) => F.jobs({ ...x, q: x.q || role }), dated: true, sourceName: "Remotive", sourceUrl: "https://remotive.com",
+    { id: "g-jobs", label: `Openings for ${role || "me"}`, icon: "💼", hint: "Live openings that match your target role. Pick one of your skills to narrow them.", fetch: F.backendFeed("jobs", skills, role, (x) => F.jobs({ ...x, q: x.q || role })), dated: true, personal: true, sourceName: "Remotive", sourceUrl: "https://remotive.com",
       topicLabel: "My skill", topics: [{ value: "", label: "Any skill" }, { value: "intern", label: "Internships" }, ...mine], placeholder: `Search (default: ${role || "your role"})`, aiLabel: "Am I ready?", ai: (i) => `Compare my skills with this opening: "${i.title}" at ${i.subtitle}. What is my gap and what should I do this week?` },
+    { id: "g-interns", label: "Internships for me", icon: "🎯", hint: "Internship and fresher roles ranked by your skills.", fetch: F.backendFeed("internships", skills, role), dated: true, personal: true, sourceName: "The Muse", sourceUrl: "https://www.themuse.com/jobs?level=Internship", placeholder: `Search (default: ${role || "your role"})`, aiLabel: "Prep me", ai: (i) => `Help me prepare for the internship "${i.title}" (${i.subtitle}): skills to show and a short cover message.` },
+    { id: "g-skills", label: "Skills in demand", icon: "📊", hint: "Counted from live openings for your role. Amber = gap to close.", fetch: F.backendFeed("skills", skills, role), dated: false, personal: true, sourceName: "Live postings", sourceUrl: "https://remotive.com", placeholder: `Role to analyse (default: ${role || "your role"})`, aiLabel: "Learning plan", ai: (i) => `Make a 2-week plan for me to learn ${i.title}, with free resources.` },
+    { id: "g-courses", label: "Courses for my goal", icon: "🎓", hint: "Live courses for your target role. Search any skill.", fetch: F.backendFeed("courses", skills, role), dated: false, personal: true, sourceName: "Coursera", sourceUrl: "https://www.coursera.org", placeholder: `Search courses (default: ${role || "your role"})`, aiLabel: "Is it worth it?", ai: (i) => `Is "${i.title}" a good course for me to reach ${role || "my goal"}?` },
     { id: "g-issues", label: "Practise on real code", icon: "🌱", hint: "Beginner-friendly GitHub issues to build proof of skill.", fetch: F.issues, dated: true, sourceName: "GitHub", sourceUrl: "https://github.com/topics/good-first-issue",
       topicLabel: "Language", topics: LANGS, placeholder: "Add keywords", aiLabel: "Guide me", ai: (i) => `Guide me through solving this issue: "${i.title}" in ${i.subtitle}.` },
     { id: "g-reads", label: "Level-up reads", icon: "📈", hint: "Top posts on productivity, careers and learning.", fetch: F.articles, dated: true, clientSearch: true, sourceName: "DEV", sourceUrl: "https://dev.to",

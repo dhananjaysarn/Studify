@@ -1,7 +1,11 @@
 from django.db.models import Q
+from django.http import FileResponse
+from django.urls import reverse
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
+
+from config.parsers import ObjectJSONParser
 from rest_framework.response import Response
 
 from accounts.admin_views import audit
@@ -25,8 +29,12 @@ class PaperSerializer(serializers.ModelSerializer):
         extra_kwargs = {"file": {"write_only": True, "required": False}}
 
     def get_file_url(self, o):
+        # Uploaded PDFs are not served from a public folder; they go through the signed-in download route below.
+        if not o.file:
+            return ""
+        path = reverse("paper-download", args=[o.pk])
         req = self.context.get("request")
-        return req.build_absolute_uri(o.file.url) if o.file and req else (o.file.url if o.file else "")
+        return req.build_absolute_uri(path) if req else path
 
     def get_owner_name(self, o): return o.owner.get_full_name() or o.owner.username
 
@@ -60,7 +68,7 @@ class PaperSerializer(serializers.ModelSerializer):
 
 class PaperViewSet(viewsets.ModelViewSet):
     serializer_class = PaperSerializer
-    parser_classes = (MultiPartParser, FormParser, JSONParser)
+    parser_classes = (MultiPartParser, FormParser, ObjectJSONParser)
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
@@ -75,6 +83,17 @@ class PaperViewSet(viewsets.ModelViewSet):
             qs = qs.filter(year=int(p["year"]))
         q = p.get("q", "").strip()
         return qs.filter(Q(subject__icontains=q) | Q(title__icontains=q)) if q else qs
+
+    @action(detail=True, methods=["get"])
+    def download(self, request, pk=None):
+        item = self.get_object()  # same visibility as the list: approved papers, your own, or a moderator
+        try:
+            handle = item.file.open("rb") if item.file else None
+        except FileNotFoundError:
+            handle = None
+        if handle is None:
+            return Response({"message": "This file is no longer available."}, status=status.HTTP_404_NOT_FOUND)
+        return FileResponse(handle, as_attachment=True, filename=f"paper-{item.pk}.pdf", content_type="application/pdf")
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)

@@ -1,10 +1,10 @@
 asgiref==3.12.1
-Django==6.1.1
+Django==6.1.4
 django-cors-headers==4.9.0
 django-filter==26.1
-djangorestframework==3.18.1
+djangorestframework==3.18.2
 djangorestframework_simplejwt==5.5.1
-pillow==12.3.0
+pillow==13.0.0
 psycopg==3.3.5
 psycopg-binary==3.3.5
 
@@ -14,9 +14,15 @@ sqlparse==0.6.0
 tzdata==2026.3
 requests==2.34.2
 cryptography==50.0.2
-PyJWT==2.13.0
+PyJWT==2.15.0
 pymongo==4.20.2
+mongomock==4.3.0
 defusedxml==0.7.1
 
 gunicorn==23.0.0
 pywebpush==2.5.0
+redis==8.2.1   # only used when REDIS_URL is set (shared rate limits and chat state across workers)
+pypdf==7.4.2   # text from uploaded PDF documents
+django-storages==1.14.6   # only used when CHAT_FILES_BUCKET is set (S3-compatible storage)
+boto3==1.45.5
+whitenoise==6.12.0   # serves the admin panel's CSS/JS in production

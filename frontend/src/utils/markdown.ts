@@ -10,6 +10,6 @@ export function toMarkdown(d: any, depth = 0): string {
 export function downloadText(filename: string, text: string, type = "text/markdown") {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
-  a.href = url; a.download = filename.replace(/[^\w.\-]+/g, "_"); a.click();
+  a.href = url; a.download = filename.replace(/[^\w.-]+/g, "_"); a.click();
   URL.revokeObjectURL(url);
 }

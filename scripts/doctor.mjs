@@ -40,11 +40,29 @@ if (process.argv.includes("--ai") && py) {
   console.log(c.dim("\n  Live AI test (one tiny request per provider)...\n"));
   run(py.cmd, [...py.args, "manage.py", "check_ai"], { cwd: backend });
 }
+if (process.argv.includes("--live") && py) {
+  console.log(c.dim("\n  Live data test (jobs, internships, courses)...\n"));
+  run(py.cmd, [...py.args, "manage.py", "check_live"], { cwd: backend });
+}
 
 // login + storage
 console.log(c.dim("\n  Login and storage"));
-env.SUPABASE_URL ? add("ok", "Supabase configured (Google/GitHub login possible)") : add("warn", "SUPABASE_URL not set: only email login works", "See SOCIAL_LOGIN_SETUP.md");
+env.SUPABASE_URL ? add("ok", "Supabase configured (Google/GitHub login possible)") : add("warn", "SUPABASE_URL not set: only email login works", "See docs/SOCIAL_LOGIN_SETUP.md");
 env.MONGODB_URI ? add("ok", "MongoDB configured") : add("ok", "MongoDB not set: using the built-in database (nothing breaks)");
+
+// Supabase account safety (live). With "Confirm email" off, anyone can sign up with an address they do not own.
+if (process.argv.includes("--live")) {
+  const fe = readEnvFile(join(frontend, ".env"));
+  const url = fe.VITE_SUPABASE_URL || env.SUPABASE_URL, key = fe.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) add("warn", "Supabase sign-in settings not checked", "Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env");
+  else try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/auth/v1/settings`, { headers: { apikey: key }, signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const s = await res.json();
+    s.mailer_autoconfirm === false ? add("ok", "Supabase requires e-mail confirmation") : add("bad", "Supabase does not require e-mail confirmation (accounts can be taken over)", "Supabase > Authentication > Providers > Email > turn 'Confirm email' ON");
+    for (const p of ["google", "github"]) s.external?.[p] ? add("ok", `${p} sign-in enabled`) : add("warn", `${p} sign-in is not enabled in Supabase`);
+  } catch (e) { add("bad", `Could not read Supabase settings (${e.message})`, "Check the URL and anon key"); }
+}
 
 // git
 console.log(c.dim("\n  Git / publishing"));

@@ -11,7 +11,7 @@ RULES = (
 
 
 class CharacterRulesValidator:
-    """The only password rules: one small letter, one capital letter, one number and one special symbol."""
+    """One small letter, one capital letter, one number and one special symbol (length and common-password checks are Django's own)."""
 
     def validate(self, password, user=None):
         missing = [label for pattern, label in RULES if not re.search(pattern, password or "")]

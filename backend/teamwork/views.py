@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.http import HttpResponse
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
+
+from config.parsers import ObjectJSONParser
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -71,12 +73,12 @@ class TeamProjectViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TeamProjectSerializer
 
     def get_queryset(self):
-        return accessible_projects(self.request.user).select_related("student").order_by("-id")
+        return accessible_projects(self.request.user).select_related("student__profile").prefetch_related("members", "team_tasks", "team_milestones").order_by("-id")
 
 
 class MilestoneViewSet(ScopedViewSet):
     serializer_class = MilestoneSerializer
-    queryset = Milestone.objects.all()
+    queryset = Milestone.objects.prefetch_related("tasks")
 
     def perform_create(self, serializer):
         project = get_project(self.request.user, self.request.data.get("project"))
@@ -94,7 +96,7 @@ class MilestoneViewSet(ScopedViewSet):
 
 class TeamTaskViewSet(ScopedViewSet):
     serializer_class = TeamTaskSerializer
-    queryset = TeamTask.objects.select_related("assignee", "created_by").all()
+    queryset = TeamTask.objects.select_related("assignee__profile", "created_by__profile").all()
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -125,7 +127,7 @@ class TeamTaskViewSet(ScopedViewSet):
 
 class CommentViewSet(ScopedViewSet):
     serializer_class = CommentSerializer
-    queryset = ProjectComment.objects.select_related("author", "project").all()
+    queryset = ProjectComment.objects.select_related("author__profile", "project").all()
     http_method_names = ("get", "post", "delete", "head", "options")
 
     def perform_create(self, serializer):
@@ -162,7 +164,7 @@ class MemberViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, viewsets.Ge
 class InviteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = InviteSerializer
-    queryset = ProjectInvite.objects.select_related("project", "invited_by", "invited_user").all()
+    queryset = ProjectInvite.objects.select_related("project", "invited_by__profile", "invited_user__profile").all()
 
     def get_queryset(self):
         user = self.request.user
@@ -255,8 +257,8 @@ class ProjectFileViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.
 
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = ProjectFileSerializer
-    parser_classes = (MultiPartParser, FormParser, JSONParser)
-    queryset = ProjectFile.objects.select_related("uploaded_by", "project").defer("data")
+    parser_classes = (MultiPartParser, FormParser, ObjectJSONParser)
+    queryset = ProjectFile.objects.select_related("uploaded_by__profile", "project").defer("data")
 
     def get_queryset(self):
         qs = self.queryset.filter(project__in=accessible_projects(self.request.user))
@@ -277,7 +279,14 @@ class ProjectFileViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.
             raise ValidationError({"file": ["That file type is not allowed. Use PDF, images, Office files, text or CSV."]})
         if project.files.count() >= MAX_FILES_PER_PROJECT:
             raise ValidationError({"file": [f"A project can hold {MAX_FILES_PER_PROJECT} files. Delete one first."]})
-        row = ProjectFile.objects.create(project=project, uploaded_by=request.user, name=name, content_type=(upload.content_type or "")[:100], size=upload.size, data=upload.read())
+        data = upload.read()
+        from config.scan import Infected, scan
+
+        try:
+            scan(data)
+        except Infected as exc:
+            raise ValidationError({"file": [str(exc)]})
+        row = ProjectFile.objects.create(project=project, uploaded_by=request.user, name=name, content_type=(upload.content_type or "")[:100], size=upload.size, data=data)
         return Response(ProjectFileSerializer(row, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance):

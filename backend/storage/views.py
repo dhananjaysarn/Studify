@@ -18,7 +18,10 @@ class ActivityView(APIView):
     """What the student actually does (searches, quizzes, exams). The AI reads this to adapt to them."""
 
     def get(self, request):
-        limit = min(int(request.query_params.get("limit", 30) or 30), 100)
+        try:
+            limit = max(1, min(int(request.query_params.get("limit", 30) or 30), 100))
+        except ValueError:
+            limit = 30
         rows = docstore.find(request.user.id, "activity", limit=limit)
         return Response({"results": [{"type": r["data"].get("type"), "detail": r["data"].get("detail"), "at": r["created_at"]} for r in rows]})
 

@@ -1,14 +1,4 @@
-import {
-  BookOpen,
-  Hammer,
-  Sparkles,
-  Users,
-  BriefcaseBusiness,
-  Compass,
-  LogOut,
-  Settings,
-  TrendingUp,
-} from "lucide-react";
+import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import Modal from "./Modal";

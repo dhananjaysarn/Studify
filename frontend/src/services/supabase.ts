@@ -32,7 +32,7 @@ const messages: Record<string, string> = {
   invalid_credentials: "Incorrect email or password.",
   email_not_confirmed: "Please verify your email first. Check your inbox for the link.",
   user_already_exists: "An account with this email already exists. Try signing in.",
-  weak_password: "Password needs one small letter, one capital letter, one number and one special symbol.",
+  weak_password: "Password needs at least 8 characters with one small letter, one capital letter, one number and one special symbol.",
   over_request_rate_limit: "Too many attempts. Please wait a few minutes.",
   over_email_send_rate_limit: "Too many emails sent. Please wait a few minutes.",
   mfa_verification_failed: "That code isn't right. Check your authenticator app and try again.",

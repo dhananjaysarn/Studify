@@ -1,15 +1,9 @@
 "use client"
 
 import * as React from "react"
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react"
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 
-import { cn } from "../../lib/utils"
+import { cn } from "../../lib/utils";
 
 export interface HeroCarouselItem {
   id?: string | number

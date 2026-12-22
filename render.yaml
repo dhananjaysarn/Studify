@@ -4,9 +4,13 @@ services:
     name: studify-api
     runtime: python
     rootDir: backend
-    plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py migrate --noinput
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 90
+    plan: free   # for persistent uploads and backups use `plan: starter` and uncomment the disk block below
+    # disk:
+    #   name: studify-data
+    #   mountPath: /var/data
+    #   sizeGB: 5
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 8 --worker-class gthread --timeout 90
     healthCheckPath: /health/
     envVars:
       - key: DJANGO_SECRET_KEY
@@ -21,6 +25,27 @@ services:
         fromDatabase:
           name: studify-db
           property: connectionString
+      - key: TRUSTED_PROXY_COUNT   # Render puts exactly one proxy in front of the app
+        value: "1"
+      - key: REDIS_URL          # optional, recommended with 2+ workers: shared rate limits and chat state (Render Key Value / Upstash)
+        sync: false
+      # Uploaded files and backups: on the FREE plan the disk is wiped at every restart. With a paid plan + the disk block above, also add:
+      #   MEDIA_ROOT=/var/data/media   PRIVATE_MEDIA_ROOT=/var/data/private_media   BACKUP_DIR=/var/data/backups
+      - key: VAPID_PUBLIC_KEY   # optional: browser push alerts. Create with `python manage.py generate_vapid`
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      # --- E-mail (SMTP). Empty = Django sends nothing. Sign-up and reset mail is set up separately in Supabase.
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
       - key: ENFORCE_PRIVILEGED_MFA
         value: "true"
       # --- Login with Google/GitHub (Supabase project URL, e.g. https://xxxx.supabase.co)
@@ -29,6 +54,20 @@ services:
       # --- AI: free key from https://aistudio.google.com/apikey (works without it via a free fallback, but slower/weaker)
       - key: GEMINI_API_KEY
         sync: false
+      # --- Backup AI providers (all optional, free keys). Each one switches on by itself; if one is down the next answers.
+      #     Order (default): nvidia, groq, cerebras, openrouter, compat, gemini, free. Change it with AI_PROVIDER_ORDER.
+      - key: NVIDIA_API_KEY      # https://build.nvidia.com
+        sync: false
+      - key: GROQ_API_KEY        # https://console.groq.com/keys
+        sync: false
+      - key: CEREBRAS_API_KEY    # https://cloud.cerebras.ai
+        sync: false
+      - key: OPENROUTER_API_KEY  # https://openrouter.ai/keys
+        sync: false
+      - key: AI_COMPAT_TIMEOUT_SECONDS   # how long ONE provider may take for a long answer (the hedge covers the wait)
+        value: "30"
+      - key: AI_HEDGE_SECONDS    # start the next provider in parallel if the current one has not answered in this long
+        value: "4"
       - key: AI_MODEL
         value: gemini-3.5-flash-lite
       - key: AI_TIMEOUT_SECONDS

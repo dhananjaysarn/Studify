@@ -1,5 +1,5 @@
 import ThemedSelect from "./ui/ThemedSelect";
-import { Flame, Heart, Leaf, Moon, Sun, Zap, Briefcase, BookOpen, TrendingUp, Smile, Clock } from "lucide-react";
+import { Flame, Heart, Sun, Zap, Briefcase, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../services/api";
 
@@ -59,9 +59,7 @@ export default function LifeCare() {
   const weekAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const weekly = well.filter((x) => x.date >= weekAgo);
   const avgMood = weekly.length ? Math.round(weekly.reduce((s, x) => s + x.mood, 0) / weekly.length) : 0;
-  const avgStress = weekly.length ? Math.round(weekly.reduce((s, x) => s + x.stress, 0) / weekly.length) : 0;
   const totalStreak = habits.reduce((s, x) => s + x.streak, 0);
-  const weeklyDone = habits.filter((x) => x.done_today).length;
 
   const tabLabel: Record<string, { label: string; icon: React.ElementType }> = {
     habits: { label: "Habits", icon: Flame },

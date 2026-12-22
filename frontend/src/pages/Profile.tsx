@@ -1,12 +1,13 @@
-import {
-  Award, BriefcaseBusiness, Copy, Edit3, GraduationCap, LogOut, Mail, MapPin, Phone, Settings, Trash2, UserCheck, UserRound,
-} from "lucide-react";
+import { Award, BriefcaseBusiness, Copy, Edit3, GraduationCap, LogOut, Mail, MapPin, Phone, Settings, Trash2, UserCheck } from "lucide-react";
+
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "../components/Card";
 import Modal from "../components/Modal";
 import { Badge, Button, ProgressBar } from "../components/ui";
 import MfaSettings from "../components/MfaSettings";
+import DeleteAccount from "../components/DeleteAccount";
 import ProfilePlatforms from "../components/ProfilePlatforms";
 import ProfileProjects from "../components/ProfileProjects";
 import { detectPlatform } from "../utils/platforms";
@@ -133,6 +134,7 @@ export default function Profile() {
 
       <MfaSettings />
       <ProfileProjects />
+      <DeleteAccount />
       <ProfilePlatforms />
       <ProfileCredentials />
       <ProfileAttendance />

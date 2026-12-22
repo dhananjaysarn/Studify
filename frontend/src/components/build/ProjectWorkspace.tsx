@@ -4,10 +4,7 @@ import { useAppContext } from "../../context/AppContext";
 import FilesTab from "./FilesTab";
 import HackathonTab from "./HackathonTab";
 import { useCallback, useEffect, useState } from "react";
-import {
-  PLAN_SECTIONS, errorText, teamApi,
-  type Comment, type Invite, type Member, type Milestone, type PlanData, type TaskStatus, type TeamProject, type TeamTask,
-} from "../../services/teamwork";
+import { PLAN_SECTIONS, errorText, teamApi, type Comment, type Invite, type Member, type Milestone, type PlanData, type TaskStatus, type TeamProject, type TeamTask } from "../../services/teamwork";
 
 const field = "rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm outline-none focus:border-[var(--color-primary)]";
 const btn = "rounded-lg bg-[var(--color-primary)] px-3 py-2 text-sm font-medium text-white disabled:opacity-50";

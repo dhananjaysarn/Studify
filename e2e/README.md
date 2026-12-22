@@ -10,6 +10,7 @@ playwright install chromium
 cd frontend && npm install && cd ..
 pytest e2e -v
 ```
+No internet for `playwright install`? Set `E2E_CHROMIUM_PATH=/path/to/chromium` (optional `E2E_CHROMIUM_ARGS='["--no-sandbox"]'`).
 If Django lives in a virtualenv other than the one running pytest: `E2E_BACKEND_PYTHON=/path/to/python pytest e2e -v`.
 Server logs: `studify-e2e-backend.log` / `studify-e2e-frontend.log` in your temp folder.
 These tests run automatically on every push through `.github/workflows/e2e.yml`.

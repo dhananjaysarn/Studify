@@ -2,8 +2,19 @@
  * Typed boundary around the Django REST API.
  * Server-owned data never falls back to local demo state.
  */
-import { getAccessToken } from "./supabase";
+import { getAccessToken, supabaseEnabled } from "./supabase";
 const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
+
+export const DEFAULT_TIMEOUT_MS = 30000;
+export const AI_TIMEOUT_MS = 75000;
+
+const LEGACY_KEYS = ["studify_token", "studify_refresh_token"];
+// With Supabase configured it is the only source of sign-in tokens. Tokens left over from the old email/password login
+// are removed, so an expired or signed-out Supabase session can never continue as whoever those belonged to.
+if (supabaseEnabled && typeof localStorage !== "undefined") LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
+
+/** The token to send: Supabase's when it is configured, otherwise the one from Studify's own email/password login. */
+const authToken = async () => (supabaseEnabled ? getAccessToken() : localStorage.getItem("studify_token"));
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -15,9 +26,10 @@ export class ApiError extends Error {
 async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T | null> {
   if (!baseUrl) throw new ApiError("Studify backend URL is not configured.", 0);
 
-  const token = (await getAccessToken()) ?? localStorage.getItem("studify_token");
+  const token = await authToken();
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 30000);
+  // AI answers can take a while on purpose (the server tries several providers), so they get longer than normal calls.
+  const timeout = window.setTimeout(() => controller.abort(), path.startsWith("/ai/") ? AI_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
   const isFormData = options.body instanceof FormData;
   let response: Response;
   try {
@@ -40,7 +52,7 @@ async function request<T>(path: string, options: RequestInit = {}, retry = true)
   }
 
   if (response.status === 401 && retry) {
-    const refresh = localStorage.getItem("studify_refresh_token");
+    const refresh = supabaseEnabled ? null : localStorage.getItem("studify_refresh_token");
     if (refresh) {
       const refreshResponse = await fetch(`${baseUrl}/auth/refresh/`, {
         method: "POST",
@@ -87,7 +99,7 @@ async function request<T>(path: string, options: RequestInit = {}, retry = true)
 
 async function fetchBlob(path: string): Promise<Blob> {
   if (!baseUrl) throw new ApiError("Studify backend URL is not configured.", 0);
-  const token = (await getAccessToken()) ?? localStorage.getItem("studify_token");
+  const token = await authToken();
   const response = await fetch(`${baseUrl}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!response.ok) throw new ApiError(`Download failed (${response.status})`, response.status);
   return response.blob();
@@ -122,3 +134,34 @@ export const authApi = {
   register: (data: { name: string; email: string; password: string }) => api.post<AuthResponse>("/auth/register/", data),
   me: () => api.get<AuthResponse["user"]>("/auth/me/"),
 };
+
+/**
+ * Runs an AI call and, when it fails in a way that usually fixes itself (server waking up, network blip, a provider just
+ * switched over), tries once more. A quick 503 is retried; a 503 after a long wait is not (the server already tried everything).
+ */
+export async function withAiRetry<T>(run: () => Promise<T>, wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms))): Promise<T> {
+  const started = Date.now();
+  try {
+    return await run();
+  } catch (error) {
+    const quick = Date.now() - started < 15000;
+    const transient = error instanceof ApiError
+      ? [408, 502, 504].includes(error.status) || (error.status === 503 && quick)
+      : error instanceof TypeError; // fetch() itself failed: offline or the server was asleep
+    if (!transient) throw error;
+    await wait(1500);
+    return run();
+  }
+}
+
+/** Friendly sentence for an AI failure, by what actually went wrong. */
+export function aiErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 429) return "You are sending messages too fast. Wait a few seconds and try again.";
+    if (error.status === 408) return "The AI took too long to answer. Try again, or ask a shorter question.";
+    if (error.status === 401) return "Your session ended. Please log in again.";
+    if (error.status === 400 || error.status === 413) return error.message;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "You are offline. Connect to the internet and try again.";
+  return "The AI is busy right now. Your question is still in the box, press send again in a moment.";
+}

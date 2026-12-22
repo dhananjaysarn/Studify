@@ -7,9 +7,13 @@ export type FeedItem = {
   id: string; title: string; url: string; source: string;
   subtitle?: string; summary?: string; date?: string; tags?: string[];
   badge?: string; score?: number; stat?: string; action?: { label: string; url: string };
+  /** 0-100 skill match for this student (null/undefined = no skills known), the skills that matched, and how fresh the posting is. */
+  match?: number | null; matched?: string[]; fresh?: string;
 };
 export type FeedQuery = { q: string; topic: string; signal?: AbortSignal };
 export type FeedFn = (x: FeedQuery) => Promise<FeedItem[]>;
+
+import { api } from "./api";
 
 const enc = encodeURIComponent;
 const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -166,4 +170,28 @@ export const explainers: FeedFn = async ({ q, topic, signal }) => {
   return ((d.query?.pages ?? []) as any[]).sort((a, b) => a.index - b.index).map((p): FeedItem => ({
     id: `wp:${p.pageid}`, title: p.title, url: p.fullurl, source: "Wikipedia", summary: short(p.extract ?? "", 260), badge: "explainer",
   }));
+};
+
+/** Cards from the Studify backend (jobs, internships, courses, skills in demand): real posting dates, matched to the student's own skills.
+ *  Without a backend, `fallback` (the browser-only feed) is used so the page still works. */
+type LiveCard = { id: string; title: string; org: string; location: string; url: string; source: string; posted: string; summary: string; tags: string[]; stat: string; badge: string; match: number | null; matched: string[]; fresh: string };
+export type NoticeFeedFn = FeedFn & { notice?: string };
+export const backendFeed = (kind: "jobs" | "internships" | "courses" | "skills", skills: string[] = [], role = "", fallback?: FeedFn): NoticeFeedFn => {
+  const fn: NoticeFeedFn = async ({ q, topic, signal }) => {
+  fn.notice = "";
+  if (!api.isConfigured) {
+    if (fallback) return fallback({ q, topic, signal });
+    throw new Error("This live feed needs the Studify backend to be connected.");
+  }
+  const term = [topic, q || role].filter(Boolean).join(" ").trim();
+  const d = await api.get<{ results: LiveCard[]; errors?: { source: string }[]; stale_sources?: string[] }>(`/library/live/?${new URLSearchParams({ kind, q: term, skills: skills.slice(0, 12).join(",") })}`);
+  const down = (d?.errors ?? []).map((e) => e.source);
+  if (down.length) fn.notice = `${down.join(", ")} ${down.length > 1 ? "are" : "is"} not answering right now. Showing results from the other sources.`;
+  else if (d?.stale_sources?.length) fn.notice = "Some results come from a copy saved a little while ago.";
+  return (d?.results ?? []).filter((c) => c.url).map((c): FeedItem => ({
+    id: c.id, title: c.title, url: c.url, source: c.source, date: c.posted || undefined, subtitle: [c.org, c.location].filter(Boolean).join(" · ") || undefined,
+    summary: c.summary, tags: c.tags, badge: c.badge || undefined, stat: c.stat || undefined, match: c.match, matched: c.matched, fresh: c.fresh,
+  }));
+  };
+  return fn;
 };

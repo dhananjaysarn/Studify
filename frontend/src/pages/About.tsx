@@ -1,18 +1,18 @@
-import {
-  ArrowRight,
-  Award,
-  BookOpen,
-  BrainCircuit,
-  Compass,
-  GraduationCap,
-  HeartHandshake,
-  Lightbulb,
-  Lock,
-  Sparkles,
-  Target,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ArrowRight, BrainCircuit, HeartHandshake, Lightbulb, Lock, Sparkles, Target, Users } from "lucide-react";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { Link } from "react-router-dom";
 
 export default function About() {

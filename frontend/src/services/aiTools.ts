@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, withAiRetry } from "./api";
 import { logSignal } from "../store/studyProfile";
 import type { StudyProfile } from "../store/studyProfile";
 
@@ -10,8 +10,8 @@ export type AiTask =
 export async function runAiTask<T = any>(task: AiTask, input: unknown, profile: StudyProfile, extra: Record<string, unknown> = {}): Promise<T> {
   if (!api.isConfigured) throw new Error("Backend not connected. Set VITE_API_URL in .env and start Django.");
   logSignal(task, JSON.stringify(input).slice(0, 100)); // adaptive: AI sees what the learner actually does
-  const res = await api.post<{ result: T }>("/ai/tools/", {
+  const res = await withAiRetry(() => api.post<{ result: T }>("/ai/tools/", {
     task, input, learner: { ...profile.learner, links: profile.links }, signals: profile.signals.slice(-15), ...extra,
-  });
+  }));
   return res!.result;
 }

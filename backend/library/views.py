@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from storage import docstore
 
-from . import jobs, net, sources
+from . import jobs, live, net, sources
 import re
 
 STALE_DAYS = 7  # how long a cached answer may still be shown if the source is down
@@ -157,3 +157,65 @@ class JobsView(APIView):
                         errors.append({"source": n, "message": _why(n)})
         merged = sorted([j for l in out.values() for j in l], key=lambda j: j["posted"], reverse=True)
         return Response({"results": merged[:30], "errors": errors, "stale_sources": stale, "boards": names})
+
+
+class LiveCardsView(APIView):
+    """Live cards for jobs, internships, courses and skills-in-demand, matched to the student's own skills.
+    The source lists are cached for everyone; the matching is done for each student on every request."""
+    throttle_scope = "library"
+
+    def get(self, request):
+        p = request.query_params
+        kind = p.get("kind", "jobs")
+        if kind not in live.PLAN:
+            return Response({"message": "Unknown kind."}, status=status.HTTP_400_BAD_REQUEST)
+        q, country = p.get("q", "").strip(), p.get("country", "in").lower()[:2]
+        skills = [x.strip()[:30] for x in p.get("skills", "").split(",") if x.strip()][:12]
+        if len(q) > 80:
+            return Response({"message": "Search is too long."}, status=status.HTTP_400_BAD_REQUEST)
+        plan = [(n, fn, secs) for n, fn, ok, secs in live.PLAN[kind] if ok()]
+        raw, errors, stale, misses, old = {}, [], [], [], {}
+        for n, fn, secs in plan:
+            key = f"l:{n}:{_h(q.lower(), country, 'intern' if n == 'themuse' else '')}"
+            hit = docstore.get_by_key(None, "library_cache", key)
+            if hit and _fresh(hit):
+                raw[n] = hit["data"]["items"]
+            else:
+                misses.append((n, fn, secs, key))
+                if hit:
+                    old[n] = hit["data"]["items"]
+
+        def run(arg):
+            try:
+                return arg[0], arg[1](q, country), None
+            except Exception:  # noqa: BLE001 - one source being down must not break the rest
+                return arg[0], None, True
+
+        if misses:
+            with ThreadPoolExecutor(max_workers=len(misses)) as pool:
+                for (n, _, secs, key), (_, items, err) in zip(misses, pool.map(run, misses)):
+                    if not err:
+                        raw[n] = items; _store(key, {"items": items}, secs)
+                    elif n in old:
+                        raw[n] = old[n]; stale.append(n)
+                    else:
+                        errors.append({"source": n, "message": _why(n)})
+        cards = [c for items in raw.values() for c in items]
+        results = live.skills_in_demand(cards, skills, q) if kind == "skills" else live.finish(kind, cards, q, skills)
+        return Response({"results": results[:40], "kind": kind, "errors": errors, "stale_sources": stale, "sources": sorted(raw), "checked_at": timezone.now().isoformat(), "personalised": bool(skills)})
+
+
+class TrackerView(APIView):
+    """The student's saved jobs, internships and courses with their application stage, kept on the server so every device shows the same list."""
+    throttle_scope = "library"
+
+    def get(self, request):
+        row = docstore.get_by_key(request.user.id, "live_tracker", "tracker")
+        return Response({"saved": (row or {}).get("data", {}).get("saved", {})})
+
+    def put(self, request):
+        saved = live.clean_tracker(request.data.get("saved"), int(timezone.now().timestamp() * 1000))
+        row = docstore.get_by_key(request.user.id, "live_tracker", "tracker")
+        if not (row and docstore.update(request.user.id, "live_tracker", row["id"], {"saved": saved})):
+            docstore.put(request.user.id, "live_tracker", {"saved": saved}, key="tracker")
+        return Response({"saved": saved})

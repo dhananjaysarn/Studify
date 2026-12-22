@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAI } from "../components/PageAICard";
 import LiveFeed from "../components/LiveFeed";
-import { discoverFeeds } from "../data/liveFeedDefs";
+import { discoverFeedsFor } from "../data/liveFeedDefs";
+import { useAppContext } from "../context/AppContext";
 import { CATALOG, CATEGORIES, type Cost, type Item, type Sector } from "../data/discoverCatalog";
 
 const SAVED = "studify_discover_saved";
@@ -101,6 +102,8 @@ function Directory() {
 
 export default function DiscoverHub() {
   const [mode, setMode] = useState<"live" | "directory">("live");
+  const { skills, student } = useAppContext();
+  const feeds = useMemo(() => discoverFeedsFor(skills.map((sk) => sk.name), student.targetRole), [skills, student.targetRole]);
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-[var(--color-primary)] text-white" : "border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]"}`;
   return (
     <div className="space-y-5">
@@ -113,7 +116,7 @@ export default function DiscoverHub() {
         <button role="tab" aria-selected={mode === "live"} onClick={() => setMode("live")} className={tab(mode === "live")}>⚡ Live now</button>
         <button role="tab" aria-selected={mode === "directory"} onClick={() => setMode("directory")} className={tab(mode === "directory")}>📂 Directory</button>
       </div>
-      {mode === "live" ? <LiveFeed feeds={discoverFeeds} /> : <Directory />}
+      {mode === "live" ? <LiveFeed feeds={feeds} /> : <Directory />}
     </div>
   );
 }

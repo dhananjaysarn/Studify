@@ -1,11 +1,5 @@
 import { Suspense, lazy, useEffect } from "react";
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-} from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import ModuleLayout from "./layout/ModuleLayout";
 import PublicLayout from "./layout/PublicLayout";
@@ -32,6 +26,7 @@ const Home = lazy(() => import("./pages/Home"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Reviews = lazy(() => import("./pages/Reviews"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -63,6 +58,12 @@ function DocumentTitle() {
       "/profile": "Profile — Studify",
     };
     document.title = titles[pathname] ?? "Studify";
+
+    // Per-page canonical + og:url (absolute, no trailing slash except home)
+    const base = "https://studify-bice-pi.vercel.app".replace(/\/$/, "");
+    const url = base + (pathname === "/" ? "/" : pathname.replace(/\/$/, ""));
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute("content", url);
   }, [pathname]);
 
   return null;
@@ -206,12 +207,7 @@ export default function App() {
             ========================= */}
             <Route
               path="*"
-              element={
-                <Navigate
-                  to="/"
-                  replace
-                />
-              }
+              element={<NotFound />}
             />
           </Routes>
           </Suspense>

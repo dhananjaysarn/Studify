@@ -6,7 +6,7 @@ from accounts.models import Role, UserRole
 
 from datetime import timedelta
 
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
 from .models import Post, Report, Resource
@@ -474,3 +474,32 @@ class CoModsPhotoPushTests(APITestCase):
         v = Vapid.from_string(keys["VAPID_PRIVATE_KEY"])
         headers = v.sign({"sub": "mailto:a@b.com", "aud": "https://push.example"})
         self.assertIn("Authorization", headers)
+
+
+class PushRetryTests(SimpleTestCase):
+    """Temporary push failures are retried; permanent ones are not."""
+
+    def run_delivery(self, statuses):
+        from types import SimpleNamespace
+        from unittest import mock
+        from connect import push
+        calls = []
+
+        def fake(info, **kw):
+            calls.append(1)
+            code = statuses[len(calls) - 1] if len(calls) <= len(statuses) else None
+            if code:
+                raise push.WebPushException("x", response=SimpleNamespace(status_code=code, text="", headers={}))
+
+        with override_settings(VAPID_PRIVATE_KEY="p", VAPID_CLAIMS_SUB="mailto:a@b.co", PUSH_RETRY_SECONDS=0), mock.patch("connect.push.webpush", fake):
+            push._deliver([(1, "https://e.example/1", "k", "a")], {"title": "t"}, close=False)
+        return len(calls)
+
+    def test_a_temporary_failure_is_retried_until_it_works(self):
+        self.assertEqual(self.run_delivery([503, 429]), 3)
+
+    def test_it_gives_up_after_three_tries(self):
+        self.assertEqual(self.run_delivery([503, 503, 503, 503]), 3)
+
+    def test_a_rejected_push_is_not_retried(self):
+        self.assertEqual(self.run_delivery([400]), 1)

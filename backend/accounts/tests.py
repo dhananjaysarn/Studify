@@ -81,8 +81,10 @@ class PasswordRuleTests(APITestCase):
         for bad in ("ALLCAPS1!", "alllower1!", "NoNumber!!", "NoSpecial123"):
             self.assertEqual(self._register(bad).status_code, 400, bad)
 
-    def test_only_four_rules_no_length_rule(self):
-        self.assertEqual(self._register("Aa1!").status_code, 201)
+    def test_short_and_common_passwords_are_refused(self):
+        for bad in ("Aa1!", "Password1!"):
+            self.assertEqual(self._register(bad).status_code, 400, bad)
+        self.assertEqual(self._register("Tg7!vq2#Lm").status_code, 201)
 
 
 class LoginLockoutTests(APITestCase):

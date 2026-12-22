@@ -79,7 +79,7 @@ if m:
 
 # 5. real account round trip
 if not args.read_only:
-    email, pw = f"live.check.{uuid.uuid4().hex[:8]}@example.com", "Aa1!livecheck"
+    email, pw = f"live.check.{uuid.uuid4().hex[:8]}@example.com", "Zq7!mR2#vK9x"
     s, reg, _ = call("POST", f"{API}/auth/register/", {"name": "Live Check", "email": email, "password": pw})
     check("Register works (password rules: small, capital, number, symbol)", s == 201, f"Got {s}: {str(reg)[:160]}")
     tok = reg.get("access") if isinstance(reg, dict) else None

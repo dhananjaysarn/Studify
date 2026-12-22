@@ -65,7 +65,8 @@ export default function PaperLibrary() {
           <p className="font-medium">{p.title}{p.status !== "approved" && <span className="ml-2 rounded-full bg-amber-100 px-2 text-[10px]">{p.status}</span>}</p>
           <p className="text-xs opacity-70">{[p.board, p.subject, p.semester && `Sem ${p.semester}`, p.year, kinds[p.kind]].filter(Boolean).join(" · ")} · Source: {p.source} · Shared by {p.owner_name}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
-            {(p.file_url || p.url) && <a className="underline" href={p.file_url || p.url} target="_blank" rel="noopener noreferrer" download>Download / open ↗</a>}
+            {p.file_url ? <button type="button" className="underline" onClick={() => void api.download(`/papers/${p.id}/download/`, `${p.title}.pdf`).catch((e) => setMsg(e instanceof Error ? e.message : "Couldn't download."))}>Download PDF</button>
+              : p.url && <a className="underline" href={p.url} target="_blank" rel="noopener noreferrer">Download / open ↗</a>}
             <button className="underline" onClick={() => { setOpen(open === p.id ? null : p.id); setAns(null); setQText(""); }}>Get answers for a question</button>
           </div>
           {open === p.id && <div className="mt-3 space-y-2 border-t pt-3">

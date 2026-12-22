@@ -26,3 +26,33 @@
 - Alerts when Studify is closed: browsers that opt in get a notification for new messages while they are offline and the chat is not muted. Needs `python manage.py generate_vapid` and the keys in the environment; off until then. Not tested against a real browser push service.
 - Hosting: see DEPLOY.md (GitHub Pages for the site, Render for the API). The site supports being served from `/repo-name/`.
 - Still open: GIFs (every GIF service needs an API key).
+
+
+## Latest: verified AI answers + live cards
+- AI failover (already there) = default. NEW verify mode: 3 providers answer, a reviewer merges ONE final answer (doubt, paper answers, exam questions, career roadmap, interview feedback). Tune with AI_VERIFY_TASKS.
+- Live cards (Discover, Grow, Learn): Jobs, Internships, Courses, Skills in demand. Real posting dates, expired (60+ days) and duplicate postings removed, matched to the student's own skills ("78% match", "Matches your skills: react, css"). Endpoint: /api/v1/library/live/?kind=jobs|internships|courses|skills.
+
+## Final scan (latest)
+- Full scan: migrations in sync, 222 backend tests, 57 frontend tests, type check and production build all pass.
+- Fixed: `mongomock` was missing from requirements, so `npm run check` failed on a fresh machine. Now in requirements.txt.
+- Fixed: Career page still used an old jobs widget. It now uses the same live cards (jobs + internships, matched to your skills).
+- New: save a job or internship card and track it: Saved, Applied, Interview, Offer, Rejected.
+- New: `npm run doctor:live` (tests job, internship and course sources online) and verify-mode status in `npm run doctor:ai`.
+- Removed dead code (old LiveJobs widget and browser-only jobs service).
+- Not run here (needs your machine): real-internet source test, browser e2e tests (`npm run test:e2e`).
+
+## 10/10 pass
+- Saved jobs, internships and courses with their stage (Saved, Applied, Interview, Offer, Rejected) now sync to your account: same list on every device, newest change wins, removals sync too. Endpoint: /api/v1/library/tracker/ (validated, https links only, max 200).
+- If a live source is down, the card list shows a clear notice and still shows results from the other sources.
+- Fixed: the stage picker now follows the card's own feed, not the tab you happen to be on.
+- Checked over real HTTP (server + login + live + tracker + errors 400/401).
+
+## Multi-key AI
+- `GROQ_API_KEY=key1,key2,...` (any provider): keys take turns, a rate-limited key hands over to the next, a revoked key is skipped. Tested with fake responses (backend/ai/test_keypool.py).
+- backend/.env holds your keys (git-ignored). Never upload or share it.
+
+## Structure pass
+- App state split into 4 hooks (was one 1163-line file, now 114 + 4 focused files). Pure data mappers have their own tests.
+- Pages over 600 lines split into a hook plus one component per tab/panel: Learn 657 to 111, Discover 630 to 86, AIMentor 771 to 45, PaperSolver 674 to 21 lines.
+- Docs moved into `docs/`; only README.md stays at the top.
+- Browser tests: all 25 passed (24 existing + 1 new for saved live cards), run in a sandbox with a bundled Chromium. Set `E2E_CHROMIUM_PATH` to use your own browser.

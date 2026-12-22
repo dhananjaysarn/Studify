@@ -1,0 +1,44 @@
+# Daily encrypted backup of the production database, MongoDB and files, with a restore test of every part.
+# Needs repository secrets: DATABASE_URL (external connection string), BACKUP_PASSPHRASE; optional: MONGODB_URI, BACKUP_ALERT_WEBHOOK.
+# Private files in an S3 bucket are not copied by this job: turn on versioning/replication on the bucket (docs/OPERATIONS.md).
+name: Backup
+on:
+  schedule: [{ cron: "17 2 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Database tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          curl -fsSL https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.10.0.deb -o mdt.deb && sudo apt-get install -y -qq ./mdt.deb || echo "MongoDB tools unavailable: MongoDB will be reported NOT VERIFIED"
+      - run: pip install -r backend/requirements.txt
+      - name: Back up and restore-test
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_ALERT_WEBHOOK: ${{ secrets.BACKUP_ALERT_WEBHOOK }}
+          BACKUP_DIR: ${{ runner.temp }}/backups
+          DJANGO_SECRET_KEY: ${{ github.sha }}${{ github.sha }}
+        run: |
+          test -n "$BACKUP_PASSPHRASE" || { echo "BACKUP_PASSPHRASE secret is required: backups must be encrypted"; exit 1; }
+          python manage.py backup_data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studify-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/backups
+          retention-days: 14
+          if-no-files-found: error
+      - name: Tell the owner when the job fails
+        if: failure()
+        env: { HOOK: "${{ secrets.BACKUP_ALERT_WEBHOOK }}" }
+        run: test -z "$HOOK" || curl -fsS -X POST -H 'Content-Type: application/json' -d '{"text":"Studify backup job FAILED: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}","content":"Studify backup job FAILED"}' "$HOOK"

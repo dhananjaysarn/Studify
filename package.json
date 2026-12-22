@@ -5,10 +5,14 @@
     "dev": "node dev.mjs",
     "doctor": "node scripts/doctor.mjs",
     "doctor:ai": "node scripts/doctor.mjs --ai",
+    "doctor:live": "node scripts/doctor.mjs --live",
     "check": "node scripts/check.mjs",
     "check:fast": "node scripts/check.mjs --fast",
     "test:e2e": "node scripts/check.mjs --e2e-only",
     "push": "node scripts/push.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "backup": "node scripts/manage.mjs backup_data",
+    "backup:verify": "node scripts/manage.mjs verify_backup",
+    "restore": "node scripts/manage.mjs restore_data"
   }
 }
