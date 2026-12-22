@@ -38,7 +38,7 @@ export default function Topbar({ sidebarCollapsed }: TopbarProps) {
       ...opportunities.filter((o) => `${o.title} ${o.organization}`.toLowerCase().includes(q)).map((o) => ({ id: o.id, name: o.title, type: "Opportunity", path: "/discover", detail: o.type })),
     ];
     return items.slice(0, 8);
-  }, [query, notes, studyMaterials, assignments, skills, projects, opportunities, goals]);
+  }, [query, subjects, notes, studyMaterials, assignments, exams, skills, projects, opportunities, goals]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
