@@ -35,7 +35,11 @@ def get_mongo_client():
         return None
     if _client is None:
         from pymongo import MongoClient
-        _client = MongoClient(settings.MONGODB_URI, serverSelectionTimeoutMS=2000, tz_aware=True)
+        try:
+            _client = MongoClient(settings.MONGODB_URI, serverSelectionTimeoutMS=2000, tz_aware=True)
+        except Exception as exc:  # noqa: BLE001 - a bad address must fall back to PostgreSQL, not fail the request
+            log.warning("MongoDB not usable: %s", type(exc).__name__)
+            return None
     return _client
 
 

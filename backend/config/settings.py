@@ -21,6 +21,8 @@ from dotenv import load_dotenv
 from config.database import database_from_url
 from config.secret import load_secret_key
 
+from .mongo_uri import encode_mongo_uri
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -248,7 +250,7 @@ CSRF_COOKIE_SECURE = not DEBUG
 
 
 # --- Two-database storage: PostgreSQL is primary (DATABASE_URL). MongoDB is the secondary document store. ---
-MONGODB_URI = os.getenv("MONGODB_URI", "").strip()          # e.g. mongodb+srv://user:pass@cluster.mongodb.net  (empty = use PostgreSQL fallback)
+MONGODB_URI = encode_mongo_uri(os.getenv("MONGODB_URI", "").strip())          # e.g. mongodb+srv://user:pass@cluster.mongodb.net  (empty = use PostgreSQL fallback)
 MONGODB_DB = os.getenv("MONGODB_DB", "studify").strip()
 
 # --- Live study library: free, key-less open sources. Base URLs can be overridden (mirror, proxy, tests). ---

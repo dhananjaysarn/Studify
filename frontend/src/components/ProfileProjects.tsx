@@ -3,7 +3,7 @@ import { useState } from "react";
 import Card from "./Card";
 import { useAppContext } from "../context/AppContext";
 import { useStudyProfile } from "../store/studyProfile";
-import { cleanUrl, detectPlatform } from "../utils/platforms";
+import { cleanUrl, detectPlatform, parseGitHub } from "../utils/platforms";
 
 type Repo = { id: number; name: string; description: string | null; html_url: string; homepage: string | null; language: string | null; fork: boolean; topics?: string[] };
 const inp = "w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm";
@@ -29,14 +29,15 @@ export default function ProfileProjects() {
   }
 
   async function loadRepos() {
-    const u = gh.trim(); if (!/^[A-Za-z0-9-]{1,39}$/.test(u)) return setMsg("Enter a valid GitHub username.");
+    const target = parseGitHub(gh); if (!target) return setMsg("Enter a GitHub username, profile link or repository link.");
+    const { user: u, repo } = target;
     setMsg("Loading repositories…");
     try {
-      const r = await fetch(`https://api.github.com/users/${u}/repos?per_page=40&sort=updated`);
-      if (r.status === 404) return setMsg("GitHub user not found.");
+      const r = await fetch(repo ? `https://api.github.com/repos/${u}/${repo}` : `https://api.github.com/users/${u}/repos?per_page=40&sort=updated`);
+      if (r.status === 404) return setMsg(repo ? "Repository not found. Private repositories can't be imported; add it by hand above." : "GitHub user not found.");
       if (r.status === 403) return setMsg("GitHub's free rate limit reached. Try again in an hour.");
       if (!r.ok) throw new Error();
-      const list = ((await r.json()) as Repo[]).filter((x) => !x.fork && !projects.some((p) => p.links?.some((l) => l.url === x.html_url)));
+      const list = (repo ? [(await r.json()) as Repo] : ((await r.json()) as Repo[]).filter((x) => !x.fork)).filter((x) => !projects.some((p) => p.links?.some((l) => l.url === x.html_url)));
       setRepos(list); setSel([]); setMsg(list.length ? `${list.length} repositories found. Tick the ones to add.` : "No new public repositories to import.");
     } catch { setMsg("Couldn't reach GitHub."); }
   }
@@ -70,7 +71,7 @@ export default function ProfileProjects() {
 
       <div className="mt-5 border-t pt-4">
         <p className="text-sm font-medium">Import from GitHub</p>
-        <div className="mt-2 flex gap-2"><input className={inp} placeholder="GitHub username" value={gh} onChange={(e) => setGh(e.target.value)} />
+        <div className="mt-2 flex gap-2"><input className={inp} placeholder="GitHub username or repo link" value={gh} onChange={(e) => setGh(e.target.value)} />
           <button onClick={loadRepos} className="shrink-0 rounded-lg border px-3 text-sm">Fetch repos</button></div>
         {repos.length > 0 && <>
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto text-sm">{repos.map((r) => (

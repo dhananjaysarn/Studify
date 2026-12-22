@@ -2354,6 +2354,11 @@ main:focus { outline: none; }
   input[type="range"] {
     min-height: 28px;
   }
+  /* Scrolling tab rows: the min-width above must not let items shrink over each other */
+  .overflow-x-auto > button,
+  .overflow-x-auto > [role="tab"] {
+    flex-shrink: 0;
+  }
   button:has(> svg:only-child) {
     display: inline-flex;
     align-items: center;

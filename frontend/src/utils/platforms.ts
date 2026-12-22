@@ -47,3 +47,12 @@ export function urlMatchesPlatform(platformId: string, url: string): boolean {
   if (!p) return true;
   try { const host = new URL(url).hostname.replace(/^www\./, ""); return p.hosts.some((h) => matches(host, h)); } catch { return false; }
 }
+
+/** Accepts "user", "@user", a profile link or a repository link. Returns null for anything else. */
+export function parseGitHub(input: string): { user: string; repo?: string } | null {
+  const path = input.trim().replace(/^@/, "").replace(/^git@github\.com:/i, "").replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "");
+  const [user, name] = path.split(/[?#]/)[0].split("/");
+  const repo = name?.replace(/\.git$/i, "");
+  if (!/^[A-Za-z0-9-]{1,39}$/.test(user) || (repo && !/^[A-Za-z0-9._-]{1,100}$/.test(repo))) return null;
+  return repo ? { user, repo } : { user };
+}
