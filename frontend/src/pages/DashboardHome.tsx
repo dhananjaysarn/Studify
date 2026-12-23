@@ -1,3 +1,4 @@
+import FirstSteps from "../components/FirstSteps";
 import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -40,6 +41,7 @@ export default function DashboardHome() {
             <button type="button" onClick={openSettings} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]" aria-label="Open settings" title="Settings"><Settings size={17} /></button>
           </div>
         </header>
+        <div className="mt-6"><FirstSteps /></div>
 
         <section className="flex flex-1 flex-col justify-center py-6 text-center lg:py-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-primary)]">Your student operating system</p>

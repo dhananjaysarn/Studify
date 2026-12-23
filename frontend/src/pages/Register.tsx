@@ -58,7 +58,8 @@ export default function Register() {
         <label className="flex items-start gap-2 text-xs text-[var(--color-text-secondary)]"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 accent-[var(--color-primary)]" />I agree to the terms and privacy policy. My data stays mine.</label>
         {error && <p role="alert" className="rounded-lg bg-[var(--color-danger-soft)] px-3 py-2 text-xs text-[var(--color-danger)]">{error}</p>}
         <button disabled={loading} className="w-full rounded-xl bg-[var(--color-primary)] py-3 text-sm font-medium text-white shadow-sm">{loading ? "Creating account…" : "Create account"}</button>
-      </form>
+        <p className="text-center text-xs opacity-70">By creating an account you accept the <a className="underline" href="/terms">Terms</a> and <a className="underline" href="/privacy">Privacy Policy</a>.</p>
+</form>
       {supabaseEnabled && <SocialButtons onError={setError} />}
       <p className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">Already have an account? <Link to="/login" className="font-medium text-[var(--color-primary)]">Sign in</Link></p>
     </AuthShell>

@@ -1,3 +1,4 @@
+import { Guide, Privacy, Terms } from "./pages/Info";
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -185,6 +186,12 @@ export default function App() {
             {/* =========================
                 STUDENT OS (PROTECTED)
             ========================= */}
+            <Route element={<PublicLayout />}>
+              <Route path="/guide" element={<Guide />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+            </Route>
+
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardHome />} />
               <Route element={<ModuleLayout />}>

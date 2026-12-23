@@ -1,3 +1,4 @@
+import FirstSteps from "../components/FirstSteps";
 import { DueReminders } from "../components/StudyExtras";
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -65,6 +66,7 @@ export default function Dashboard() {
           </Link>
         ))}
       </nav>
+      <FirstSteps />
       <DailyPlan />
       <DueReminders />
       <details>

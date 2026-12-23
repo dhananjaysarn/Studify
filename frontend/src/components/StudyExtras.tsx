@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAppContext } from "../context/AppContext";
+import { api } from "../services/api";
 import { askAI } from "./PageAICard";
 import { daysLeft, weightedAverage, type Term } from "../utils/studentTools";
 
@@ -6,15 +8,37 @@ const box = "rounded-2xl border border-[var(--color-border)] bg-[var(--color-sur
 const input = "w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm";
 const button = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs font-medium";
 
-function useStored<T>(key: string, initial: T) {
+/** Saved to the student's account, with a per-account copy on the device for slow or offline moments. */
+function useSynced<T>(key: "cgpa" | "dues", initial: T) {
+  const { student } = useAppContext();
+  const local = `studify_${key}_v2:${student?.email ?? ""}`;
   const [value, setValue] = useState<T>(() => {
-    try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? initial; } catch { return initial; }
+    try { return JSON.parse(localStorage.getItem(local) ?? "null") ?? initial; } catch { return initial; }
   });
+  const edited = useRef(false);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    api.get<{ data: Record<string, unknown> }>("/toolkit/profile/")
+      .then((r) => { if (!edited.current && r?.data?.[key]) setValue(r.data[key] as T); })
+      .catch(() => setOffline(true));
+  }, [key]);
   const save = (next: T) => {
+    edited.current = true;
     setValue(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage blocked */ }
+    try { localStorage.setItem(local, JSON.stringify(next)); } catch { /* storage blocked */ }
+    api.put("/toolkit/profile/", { [key]: next }).then(() => setOffline(false)).catch(() => setOffline(true));
   };
-  return [value, save] as const;
+  return [value, save, offline] as const;
+}
+
+function addToCalendar(title: string, date: string) {
+  const day = date.replaceAll("-", "");
+  const safe = title.replace(/[\\;,]/g, "\\$&");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Studify//EN", "BEGIN:VEVENT", `UID:${day}-${Date.now()}@studify`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${safe}`, "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${safe}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "reminder.ics" });
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const NOTE_KINDS = [
@@ -41,7 +65,7 @@ export function NotesMaker() {
 }
 
 export function CgpaCalculator() {
-  const [rows, setRows] = useStored<Term[]>("studify_cgpa_v1", [{ score: "", credits: "" }, { score: "", credits: "" }]);
+  const [rows, setRows, offline] = useSynced<Term[]>("cgpa", [{ score: "", credits: "" }, { score: "", credits: "" }]);
   const result = weightedAverage(rows);
   const edit = (i: number, patch: Partial<Term>) => setRows(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
   return (
@@ -57,7 +81,7 @@ export function CgpaCalculator() {
         <button className={button} onClick={() => setRows([...rows, { score: "", credits: "" }])}>Add semester</button>
         <p className="text-sm">Overall: <strong>{result ?? "-"}</strong></p>
       </div>
-      <p className="text-xs opacity-60">Colleges use different rules. Confirm with your official marksheet.</p>
+      <p className="text-xs opacity-60">{offline ? "Not synced. Saved on this device. " : ""}Colleges use different rules. Confirm with your official marksheet.</p>
     </section>
   );
 }
@@ -65,7 +89,7 @@ export function CgpaCalculator() {
 type Due = { id: number; title: string; date: string };
 
 export function DueReminders() {
-  const [items, setItems] = useStored<Due[]>("studify_dues_v1", []);
+  const [items, setItems, offline] = useSynced<Due[]>("dues", []);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const add = () => {
@@ -83,14 +107,15 @@ export function DueReminders() {
       {items.map((d) => {
         const n = daysLeft(d.date);
         return (
-          <div key={d.id} className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 flex-1">{d.title}</span>
+          <div key={d.id} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 basis-32">{d.title}</span>
             <span className={`text-xs ${n <= 3 ? "font-semibold text-red-600" : "opacity-60"}`}>{n < 0 ? "Overdue" : n === 0 ? "Today" : `${n} days left`}</span>
+            <button className={button} onClick={() => addToCalendar(d.title, d.date)}>Add to calendar</button>
             <button className={button} onClick={() => setItems(items.filter((x) => x.id !== d.id))}>Done</button>
           </div>
         );
       })}
-      <p className="text-xs opacity-60">Saved on this device. It shows days left but does not send notifications.</p>
+      <p className="text-xs opacity-60">{offline ? "Not synced. Saved on this device. " : "Synced to your account. "}Use “Add to calendar” to get a phone reminder.</p>
     </section>
   );
 }

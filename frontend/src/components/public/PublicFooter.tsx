@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const GROUPS = [
   { title: "Study", links: [["AI Brain", "/learn/ai"], ["Learn", "/learn"], ["Skills & Growth", "/grow"]] },
   { title: "Career", links: [["Career Center", "/career"], ["Opportunities", "/discover"], ["Build projects", "/build"]] },
-  { title: "Studify", links: [["About us", "/about"], ["Contact support", "/contact"], ["Student reviews", "/reviews"]] },
+  { title: "Studify", links: [["How to use", "/guide"], ["About us", "/about"], ["Contact support", "/contact"], ["Student reviews", "/reviews"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
 ] as const;
 
 export default function PublicFooter() {

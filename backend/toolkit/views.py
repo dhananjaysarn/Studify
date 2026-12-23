@@ -46,7 +46,7 @@ from rest_framework.views import APIView
 
 from .models import LearnerProfile
 
-ALLOWED_KEYS = {"learner", "schedule", "links"}
+ALLOWED_KEYS = {"learner", "schedule", "links", "cgpa", "dues"}
 MAX_BYTES = 20_000
 
 
@@ -64,5 +64,9 @@ class LearnerProfileView(APIView):
         links = body.get("links", {})
         if not isinstance(links, dict) or any(not isinstance(v, str) or not v.lower().startswith(("https://", "http://")) for v in links.values()):
             return Response({"message": "Links must be web addresses."}, status=http.HTTP_400_BAD_REQUEST)
-        p, _ = LearnerProfile.objects.update_or_create(owner=request.user, defaults={"data": body})
+        old = LearnerProfile.objects.filter(owner=request.user).first()
+        data = {**(old.data if old else {}), **body}  # each screen saves its own part without erasing the others
+        if len(json.dumps(data)) > MAX_BYTES:
+            return Response({"message": "Profile data is too large."}, status=http.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        p, _ = LearnerProfile.objects.update_or_create(owner=request.user, defaults={"data": data})
         return Response({"data": p.data})

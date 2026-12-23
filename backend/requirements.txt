@@ -26,3 +26,4 @@ pypdf==7.4.2   # text from uploaded PDF documents
 django-storages==1.14.6   # only used when CHAT_FILES_BUCKET is set (S3-compatible storage)
 boto3==1.45.5
 whitenoise==6.12.0   # serves the admin panel's CSS/JS in production
+sentry-sdk==2.30.0
