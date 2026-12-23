@@ -3,8 +3,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { askAI } from "../components/PageAICard";
 import LiveFeed from "../components/LiveFeed";
-import { discoverFeedsFor } from "../data/liveFeedDefs";
-import { useAppContext } from "../context/AppContext";
+import { exploreFeeds } from "../data/liveFeedDefs";
 import { CATALOG, CATEGORIES, type Cost, type Item, type Sector } from "../data/discoverCatalog";
 
 const SAVED = "studify_discover_saved";
@@ -102,21 +101,19 @@ function Directory() {
 
 export default function DiscoverHub() {
   const [mode, setMode] = useState<"live" | "directory">("live");
-  const { skills, student } = useAppContext();
-  const feeds = useMemo(() => discoverFeedsFor(skills.map((sk) => sk.name), student.targetRole), [skills, student.targetRole]);
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-[var(--color-primary)] text-white" : "border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]"}`;
   return (
     <div className="space-y-5">
       <header>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-[var(--color-primary)]"><Sparkles size={14} />Discover</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Opportunities, updated live</h1>
-        <p className="mt-1 text-sm opacity-70">Jobs, hackathons, open-source issues, projects and news pulled from free public sources, refreshed automatically. Scholarships, schemes and courses are in the Directory.</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Explore what is new</h1>
+        <p className="mt-1 text-sm opacity-70">Hackathons, open-source issues, projects, news and articles, refreshed automatically. Jobs, internships and courses are in Grow. Scholarships and schemes are in the Directory.</p>
       </header>
       <div className="flex gap-2" role="tablist" aria-label="Discover view">
         <button role="tab" aria-selected={mode === "live"} onClick={() => setMode("live")} className={tab(mode === "live")}>⚡ Live now</button>
         <button role="tab" aria-selected={mode === "directory"} onClick={() => setMode("directory")} className={tab(mode === "directory")}>📂 Directory</button>
       </div>
-      {mode === "live" ? <LiveFeed feeds={feeds} /> : <Directory />}
+      {mode === "live" ? <LiveFeed feeds={exploreFeeds} /> : <Directory />}
     </div>
   );
 }

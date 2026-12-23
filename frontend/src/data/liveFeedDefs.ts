@@ -45,6 +45,8 @@ export const personalFeeds = (skills: string[], role: string): FeedDef[] => [
 
 export const discoverFeedsFor = (skills: string[] = [], role = ""): FeedDef[] => [...personalFeeds(skills, role), ...baseDiscover.slice(1)];
 export const discoverFeeds: FeedDef[] = discoverFeedsFor();
+/** The Discover page: things to explore. Jobs, internships, skills and courses live on Grow. */
+export const exploreFeeds: FeedDef[] = baseDiscover.slice(1);
 
 export const learnFeeds = (mySubjects: string[] = []): FeedDef[] => {
   const subj: Opt[] = [...new Set([...mySubjects, ...SUBJECTS.map((s) => s.value)])].slice(0, 14).map((s) => ({ value: s, label: s }));
@@ -74,14 +76,5 @@ export const growFeeds = (skills: string[], role: string): FeedDef[] => {
     { id: "g-interns", label: "Internships for me", icon: "🎯", hint: "Internship and fresher roles ranked by your skills.", fetch: F.backendFeed("internships", skills, role), dated: true, personal: true, sourceName: "The Muse", sourceUrl: "https://www.themuse.com/jobs?level=Internship", placeholder: `Search (default: ${role || "your role"})`, aiLabel: "Prep me", ai: (i) => `Help me prepare for the internship "${i.title}" (${i.subtitle}): skills to show and a short cover message.` },
     { id: "g-skills", label: "Skills in demand", icon: "📊", hint: "Counted from live openings for your role. Amber = gap to close.", fetch: F.backendFeed("skills", skills, role), dated: false, personal: true, sourceName: "Live postings", sourceUrl: "https://remotive.com", placeholder: `Role to analyse (default: ${role || "your role"})`, aiLabel: "Learning plan", ai: (i) => `Make a 2-week plan for me to learn ${i.title}, with free resources.` },
     { id: "g-courses", label: "Courses for my goal", icon: "🎓", hint: "Live courses for your target role. Search any skill.", fetch: F.backendFeed("courses", skills, role), dated: false, personal: true, sourceName: "Coursera", sourceUrl: "https://www.coursera.org", placeholder: `Search courses (default: ${role || "your role"})`, aiLabel: "Is it worth it?", ai: (i) => `Is "${i.title}" a good course for me to reach ${role || "my goal"}?` },
-    { id: "g-issues", label: "Practise on real code", icon: "🌱", hint: "Beginner-friendly GitHub issues to build proof of skill.", fetch: F.issues, dated: true, sourceName: "GitHub", sourceUrl: "https://github.com/topics/good-first-issue",
-      topicLabel: "Language", topics: LANGS, placeholder: "Add keywords", aiLabel: "Guide me", ai: (i) => `Guide me through solving this issue: "${i.title}" in ${i.subtitle}.` },
-    { id: "g-reads", label: "Level-up reads", icon: "📈", hint: "Top posts on productivity, careers and learning.", fetch: F.articles, dated: true, clientSearch: true, sourceName: "DEV", sourceUrl: "https://dev.to",
-      topicLabel: "Topic", topics: [{ value: "productivity", label: "Productivity" }, { value: "career", label: "Career" }, { value: "beginners", label: "Beginners" }, { value: "learning", label: "Learning" }, { value: "codenewbie", label: "New to coding" }],
-      placeholder: "Filter these posts", aiLabel: "Make it a habit", ai: (i) => `Turn the advice in "${i.title}" into a 3-step daily habit for me.` },
-    { id: "g-repos", label: "Projects to learn from", icon: "🔥", hint: "Active repositories you can read, fork and extend for your portfolio.", fetch: F.repos, dated: true, sourceName: "GitHub", sourceUrl: "https://github.com/trending",
-      topicLabel: "Language", topics: LANGS, placeholder: "Search projects", aiLabel: "Portfolio idea", ai: (i) => `Suggest a portfolio project inspired by ${i.title}, scoped for 2 weeks.` },
-    { id: "g-news", label: "Career & tech news", icon: "📰", hint: "What professionals are discussing this week.", fetch: F.news, dated: true, sourceName: "Hacker News", sourceUrl: "https://news.ycombinator.com",
-      topicLabel: "Type", topics: [{ value: "", label: "Top stories" }, { value: "show_hn", label: "Show HN" }, { value: "ask_hn", label: "Ask HN" }], placeholder: "Search news", aiLabel: "Why it matters", ai: (i) => `Why does "${i.title}" matter for my career as a student?` },
   ];
 };
