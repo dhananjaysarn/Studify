@@ -10,7 +10,7 @@ const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /** Add the semester's real subjects, classes, exams and marks. Saved to the student's account. */
 export default function AcademicSetup({ subjects, reload }: { subjects: Subject[]; reload: () => Promise<void> }) {
   const [msg, setMsg] = useState("");
-  const [open, setOpen] = useState(subjects.length === 0); // stays as the student left it
+  const [open, setOpen] = useState(false); // stays as the student left it
   const [sub, setSub] = useState({ name: "", code: "", faculty: "" });
   const [cls, setCls] = useState({ subject: "", day: "Mon", start: "09:00", end: "10:00", room: "" });
   const [ex, setEx] = useState({ subject: "", date: "", time: "10:00", type: "Final exam" });

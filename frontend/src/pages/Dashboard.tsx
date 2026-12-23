@@ -10,6 +10,15 @@ import { useAcademicData } from "../hooks/useAcademicData";
 import { buildNextActions } from "../utils/nextActions";
 import { useAppContext } from "../context/AppContext";
 
+const QUICK = [
+  { icon: "📝", label: "Notes", to: "/learn?tab=notes" },
+  { icon: "📄", label: "Exam papers", to: "/learn?tab=papers" },
+  { icon: "🗓️", label: "Timetable", to: "/learn?tab=schedule" },
+  { icon: "🧰", label: "Study tools", to: "/learn?tab=toolkit" },
+  { icon: "💼", label: "Jobs", to: "/grow" },
+  { icon: "✨", label: "Ask AI", to: "/ai-brain" },
+];
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const { student, career, assignments, opportunities, skills, goals, studyMaterials, aiMessages, analytics, projects, tasks } = useAppContext();
@@ -36,9 +45,6 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <DailyPlan />
-      <LifeCare />
-      <DueReminders />
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">Student Dashboard</p>
@@ -51,6 +57,20 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+        {QUICK.map((q) => (
+          <Link key={q.label} to={q.to} className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center text-sm font-semibold hover:border-[var(--color-primary)]">
+            <span className="text-2xl" aria-hidden="true">{q.icon}</span>
+            {q.label}
+          </Link>
+        ))}
+      </nav>
+      <DailyPlan />
+      <DueReminders />
+      <details>
+        <summary className="cursor-pointer rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold">More: progress, wellbeing and schedule</summary>
+        <div className="mt-4 space-y-6">
+      <LifeCare />
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
@@ -194,6 +214,8 @@ export default function Dashboard() {
           <Link to="/ai-brain" className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700">Ask AI Brain</Link>
         </Card>
       </section>
+        </div>
+      </details>
     </div>
   );
 }

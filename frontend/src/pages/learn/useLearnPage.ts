@@ -34,7 +34,11 @@ export function useLearnPage() {
   } = useAppContext();
   const { academicProfile, attendanceRecords, exams, results, subjects, timetable, average, error: dataError, reload } = useAcademicData();
 
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    const known: Tab[] = ["overview", "live", "materials", "notes", "papers", "schedule", "results", "documents", "ai-lab", "toolkit"];
+    return wanted && known.includes(wanted) ? wanted : "overview";
+  });
   const [activePaper, setActivePaper] = useState<QuestionPaper | null>(null);
   const [paperSubjectFilter, setPaperSubjectFilter] = useState<string>("All");
   const [query, setQuery] = useState("");
@@ -129,15 +133,15 @@ export function useLearnPage() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "live", label: "⚡ Live Feed" },
-    { id: "materials", label: "Materials" },
+    { id: "overview", label: "Home" },
     { id: "notes", label: "Notes" },
     { id: "papers", label: "Exam Papers" },
-    { id: "schedule", label: "Schedule" },
+    { id: "schedule", label: "Timetable" },
+    { id: "toolkit", label: "Tools" },
+    { id: "materials", label: "Materials" },
     { id: "results", label: "Results" },
     { id: "documents", label: "Documents" },
-    { id: "toolkit", label: "Student Toolkit" },
+    { id: "live", label: "Live Feed" },
     { id: "ai-lab", label: "AI Study Lab" },
   ];
 

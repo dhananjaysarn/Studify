@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "../components/ui";
 import AcademicSetup from "../components/AcademicSetup";
@@ -22,6 +23,7 @@ import { useLearnPage } from "./learn/useLearnPage";
 export default function Learn() {
   const pg = useLearnPage();
   const { navigate, sendAiMessage, showToast, recordPaperAttempt, academicProfile, subjects, average, dataError, reload, tab, setTab, activePaper, setActivePaper, tabs } = pg;
+  const [showAll, setShowAll] = useState(false);
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
@@ -40,8 +42,8 @@ export default function Learn() {
       </section>
 
       {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2.5">
-        {tabs.map((item) => (
+      <div className="flex flex-wrap gap-1 pb-2.5">
+        {tabs.filter((item, index) => showAll || index < 5 || item.id === tab).map((item) => (
           <button
             key={item.id}
             type="button"
@@ -53,6 +55,9 @@ export default function Learn() {
             {item.label}
           </button>
         ))}
+        <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="px-3.5 py-2 text-sm font-semibold text-[var(--color-text-secondary)]">
+          {showAll ? "Less" : "More…"}
+        </button>
       </div>
 
       <div className="mb-6">
