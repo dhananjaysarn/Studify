@@ -67,7 +67,7 @@ export default function AssistantDock() {
             {!msgs.length && <div className="space-y-2"><p>Hi {app.student.name?.split(" ")[0] || "there"}! Ask me anything about your studies, goals, career or opportunities.</p>
               {(prompts[page] ?? prompts.learn).map((p) => <button key={p} onClick={() => send(p)} className="block w-full rounded-xl border px-3 py-2 text-left">{p}</button>)}</div>}
             {msgs.map((m, i) => <Bubble key={i} m={m} onFollow={send} go={(r) => { setOpen(false); navigate(r); }} />)}
-            {busy && <p className="opacity-60">Thinking…</p>}<div ref={end} />
+            {busy && <p className="opacity-60">Thinking… this can take up to 30 seconds</p>}<div ref={end} />
           </div>
           <div className="border-t p-3">
             <div className="mb-2 flex gap-1 overflow-x-auto pb-1">{formats.map(([id, l]) => (

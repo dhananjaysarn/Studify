@@ -45,7 +45,7 @@ def get_mongo_client():
 
 def mongo_ok(force=False) -> bool:
     now = time.time()
-    if not force and now - _health["at"] < 20:
+    if not force and now - _health["at"] < (20 if _health["ok"] else 300):  # a broken server is not re-tried on every request
         return _health["ok"]
     ok = False
     try:

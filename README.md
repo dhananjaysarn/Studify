@@ -3,6 +3,15 @@
 Student platform: Learn, Grow, Connect, Build (teams, milestones, tasks, startup plan, files, hackathons), Career guidance + interview practice, Discover and an AI tutor.
 Django API + React/Vite website. Login with email, Google or GitHub (Supabase).
 
+## Folders
+| Folder | What is inside |
+|---|---|
+| `frontend/src/pages` | One file per screen |
+| `frontend/src/components` | Parts used by the screens |
+| `backend/<name>` | One folder per feature (`ai`, `career`, `learning`, ...) |
+| `scripts` | Run, check and push helpers |
+| `docs` | Guides and reports |
+
 ## Run it (3 commands)
 ```bash
 git clone <your repo> studify && cd studify

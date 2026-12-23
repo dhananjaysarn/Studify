@@ -6,7 +6,7 @@
   free        Pollinations (no key at all, so the AI features work out of the box)
 
 Order: AI_PROVIDER_ORDER (default "nvidia,groq,cerebras,openrouter,compat,gemini,free"), unavailable ones are skipped.
-Speed: the first provider starts right away. If it has not answered after AI_HEDGE_SECONDS (default 4) the next one starts
+Speed: the first provider starts right away. If it has not answered after AI_HEDGE_SECONDS (default 2) the next one starts
 in parallel (the first answer wins), and if one fails the next starts immediately, so one slow or broken service never
 makes students wait. A provider that fails is skipped for a short cooldown (10 minutes if its key is rejected, 30-90
 seconds otherwise). Set AI_PROVIDER=<name> to force just one. Run `python manage.py check_ai` to see what works.
@@ -34,9 +34,9 @@ _lock = threading.Lock()
 
 def _hedge_seconds() -> float:
     try:
-        return max(0.5, float(os.getenv("AI_HEDGE_SECONDS", "4")))
+        return max(0.5, float(os.getenv("AI_HEDGE_SECONDS", "2")))
     except ValueError:
-        return 4.0
+        return 2.0
 
 
 def _available() -> dict:
@@ -68,6 +68,8 @@ def _key(name: str, method: str) -> str:
 
 def _fail(name: str, exc: Exception):
     cooldown = getattr(exc, "cooldown", 30)
+    if any(f"HTTP {code}" in str(exc) for code in (402, 404, 410)):  # payment needed or model retired: retrying soon cannot help
+        cooldown = max(cooldown, 3600)
     with _lock:
         _state.setdefault(name, {}).update(until=time.time() + cooldown, error=str(exc)[:300])
     log.warning("AI provider %s failed: %s", name, exc)
@@ -133,17 +135,17 @@ def _race(candidates, method, args, deadline, errors, user_id=None):
                 answer = result[0] if isinstance(result, tuple) else result
                 ai_usage.record(user_id, won, model, args[0] if args else "", answer, used, latency)
                 return result
-            if launched >= len(candidates) and time.time() > deadline + 5:
+            if launched >= len(candidates) and time.time() > deadline:
                 errors.extend(f"{n}: no answer in time" for n in running.values())
                 return None
     finally:
         pool.shutdown(wait=False)  # slower providers finish in the background; their answers are simply dropped
 
 
-def _run(method: str, *args):
+def _run(method: str, *args, budget: float | None = None):
     chain = [(name, make) for name, make in _providers() if _can_handle(make, method)]  # photo calls skip text-only providers
     errors = []
-    deadline = time.time() + float(os.getenv("AI_TOTAL_BUDGET_SECONDS", "45") or 45)
+    deadline = time.time() + (budget or float(os.getenv("AI_TOTAL_BUDGET_SECONDS", "30") or 30))
     for respect_cooldown in (True, False):  # second pass: everything was cooling down, try anyway rather than lock users out
         candidates = []
         for name, make in chain:
@@ -185,7 +187,7 @@ def generate_verified_response(prompt: str, previous_interaction_id: str = "") -
     picks = _usable(_providers(), limit)
     if len(picks) < 2:
         return generate_ai_response(prompt, previous_interaction_id)
-    budget = float(os.getenv("AI_VERIFY_SECONDS", "25") or 25)
+    budget = float(os.getenv("AI_VERIFY_SECONDS", "15") or 15)
     pool = ThreadPoolExecutor(max_workers=len(picks), thread_name_prefix="ai-verify")
     user_id = ai_usage.current_user_id()  # read here: worker threads do not inherit it
     futures = {pool.submit(_attempt, name, make, "generate", (prompt, "")): name for name, make in picks}
@@ -219,7 +221,7 @@ def generate_verified_response(prompt: str, previous_interaction_id: str = "") -
         f"QUESTION:\n{prompt[-6000:]}\n\n" + "\n\n".join(f"DRAFT {i + 1}:\n{d[:5000]}" for i, d in enumerate(drafts))
     )
     try:
-        final = _run("generate", review, "")
+        final = _run("generate", review, "", budget=12)
         return (final[0] if isinstance(final, tuple) else final), ""
     except ProviderError:
         return max(drafts, key=len), ""
