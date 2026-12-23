@@ -1,5 +1,5 @@
 import FirstSteps from "../components/FirstSteps";
-import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, LogOut, Settings, TrendingUp } from "lucide-react";
+import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, House, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import CarouselStack, { type ModuleCard } from "../components/ui/carousel-stack";
@@ -32,13 +32,15 @@ export default function DashboardHome() {
     <main className="min-h-screen bg-transparent px-5 py-6 sm:px-8 lg:px-12 lg:py-10" data-page="dashboard">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1440px] flex-col">
         <header className="flex items-start justify-between gap-6">
-          <Link to="/dashboard" className="flex items-center gap-3">
+          <Link to="/" aria-label="Studify home page" className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm">S</span>
             <span><span className="block text-base font-bold tracking-tight text-[var(--color-text)]">STUDIFY</span><span className="block text-[10px] font-medium tracking-[0.18em] text-[var(--color-text-muted)]">STUDENT OS</span></span>
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/profile" className="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] sm:block">{student.name || "Profile"}</Link>
+            <Link to="/" aria-label="Home page" title="Home page" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><House size={17} /></Link>
             <button type="button" onClick={openSettings} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]" aria-label="Open settings" title="Settings"><Settings size={17} /></button>
+            <button type="button" onClick={() => setLogoutModalOpen(true)} aria-label="Sign out" title="Sign out" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><LogOut size={17} /></button>
           </div>
         </header>
         <div className="mt-6"><FirstSteps /></div>
