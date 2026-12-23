@@ -4,6 +4,7 @@ import AcademicSetup from "../components/AcademicSetup";
 import PaperLibrary from "../components/PaperLibrary";
 import PaperSolver from "./learn/PaperSolver";
 import StudentToolkit from "../components/StudentToolkit";
+import { CgpaCalculator, NotesMaker } from "../components/StudyExtras";
 import ExamMode from "../components/ExamMode";
 import OfficialSources from "../components/OfficialSources";
 import LiveFeed from "../components/LiveFeed";
@@ -85,7 +86,13 @@ export default function Learn() {
 
       {tab === "live" && <LiveFeed feeds={learnFeeds(subjects.map((x) => x.name))} />}
 
-      {tab === "toolkit" && <StudentToolkit />}
+      {tab === "toolkit" && (
+        <div className="space-y-6">
+          <NotesMaker />
+          <CgpaCalculator />
+          <StudentToolkit />
+        </div>
+      )}
 
       {tab === "ai-lab" && <AiLabTab pg={pg} />}
 

@@ -1,3 +1,4 @@
+import { DueReminders } from "../components/StudyExtras";
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import DailyPlan from "../components/DailyPlan";
@@ -37,6 +38,7 @@ export default function Dashboard() {
     <div className="mx-auto max-w-[1400px] space-y-6">
       <DailyPlan />
       <LifeCare />
+      <DueReminders />
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">Student Dashboard</p>
