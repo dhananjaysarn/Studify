@@ -112,7 +112,7 @@ def test_profile_skill_certificate_and_about(page):
 # ---------------------------------------------------------------- Career
 def test_career_guidance_and_jobs(page):
     login(page)
-    page.goto(SITE + "/career")
+    page.goto(SITE + "/career?tab=guidance")
     expect(page.get_by_text("Skill readiness")).to_be_visible()
     expect(page.get_by_text("Job and internship recommendations")).to_be_visible()
     assert page.locator("article").count() >= 1

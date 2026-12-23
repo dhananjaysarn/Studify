@@ -32,7 +32,7 @@ export default function DashboardHome() {
     <main className="min-h-screen bg-transparent px-5 py-6 sm:px-8 lg:px-12 lg:py-10" data-page="dashboard">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1440px] flex-col">
         <header className="flex items-start justify-between gap-6">
-          <Link to="/" aria-label="Studify home page" className="flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm">S</span>
             <span><span className="block text-base font-bold tracking-tight text-[var(--color-text)]">STUDIFY</span><span className="block text-[10px] font-medium tracking-[0.18em] text-[var(--color-text-muted)]">STUDENT OS</span></span>
           </Link>
