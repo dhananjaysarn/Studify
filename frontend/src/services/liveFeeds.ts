@@ -62,8 +62,9 @@ export const jobs: FeedFn = async ({ q, topic, signal }) => {
 };
 
 /** Devpost: open and upcoming hackathons with deadlines and prizes. */
-export const hackathons: FeedFn = async ({ q, signal }) => {
-  const d = await getJson<any>(`https://devpost.com/api/hackathons?status[]=open&status[]=upcoming&order_by=deadline&per_page=30${q ? `&search=${enc(q)}` : ""}`, signal);
+export const hackathons: FeedFn = async ({ q }) => {
+  const d = await api.get<any>(`/library/hackathons/${q ? `?q=${enc(q)}` : ""}`);
+  if (d.unavailable) throw new Error("Devpost could not be reached. Open Devpost to see hackathons.");
   return (d.hackathons ?? []).map((h: any): FeedItem => ({
     id: `dp:${h.id}`, title: h.title, url: h.url, source: "Devpost",
     subtitle: `${h.organization_name ?? "Hackathon"} · ${h.displayed_location?.location ?? "Online"}`,

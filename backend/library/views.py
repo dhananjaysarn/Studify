@@ -3,7 +3,9 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone as dt_tz
 
+import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
@@ -119,6 +121,26 @@ class SourcesView(APIView):
         rows = [{"source": n, "label": sources.META[n][0], "kind": s["kind"], "enabled": sources.enabled(n), "needs_key": sources.META[n][1], "signup_url": sources.META[n][2], "status": net.status(n)} for n, s in sources.SOURCES.items()]
         optional = [{"env": k, "benefit": v[0], "signup_url": v[1], "configured": bool(getattr(settings, k, ""))} for k, v in sources.OPTIONAL_KEYS.items()]
         return Response({"sources": rows, "optional_keys": optional})
+
+
+class HackathonsView(APIView):
+    """Devpost does not allow browsers to call it from other sites, so the server fetches it and caches it for 10 minutes."""
+    throttle_scope = "library"
+
+    def get(self, request):
+        q = request.query_params.get("q", "").strip()[:80]
+        key = f"hackathons:{_h(q.lower())}"
+        items = cache.get(key)
+        if items is None:
+            try:
+                r = requests.get("https://devpost.com/api/hackathons", timeout=8, headers={"Accept": "application/json"},
+                                 params=[("status[]", "open"), ("status[]", "upcoming"), ("order_by", "deadline"), ("per_page", "30"), ("search", q)])
+                r.raise_for_status()
+                items = r.json()["hackathons"]
+            except (requests.RequestException, ValueError, KeyError):
+                return Response({"hackathons": [], "unavailable": True})
+            cache.set(key, items, 600)
+        return Response({"hackathons": items})
 
 
 class JobsView(APIView):
