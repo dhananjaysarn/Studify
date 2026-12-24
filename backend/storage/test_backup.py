@@ -71,7 +71,9 @@ class BackupComponentTests(TransactionTestCase):
         manifest["mongo"], manifest["files"]["mongo.archive"] = "dumped", backup._sha(folder / "manifest.json")
         (folder / "mongo.archive").write_bytes((folder / "manifest.json").read_bytes())
         (folder / "manifest.json").write_text(json.dumps(manifest))
-        with mock.patch("storage.backup.shutil.which", return_value=None):
+        which = backup.shutil.which
+        # Hide only the MongoDB tool: the PostgreSQL restore check still needs pg_restore.
+        with mock.patch("storage.backup.shutil.which", side_effect=lambda tool: None if tool.startswith("mongo") else which(tool)):
             r = backup.verify_backup(folder)
         self.assertEqual(r["components"]["mongodb"]["status"], "NOT VERIFIED")
         self.assertFalse(r["fully_verified"])

@@ -41,4 +41,5 @@ jobs:
       - name: Tell the owner when the job fails
         if: failure()
         env: { HOOK: "${{ secrets.BACKUP_ALERT_WEBHOOK }}" }
-        run: test -z "$HOOK" || curl -fsS -X POST -H 'Content-Type: application/json' -d '{"text":"Studify backup job FAILED: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}","content":"Studify backup job FAILED"}' "$HOOK"
+        run: |
+          test -z "$HOOK" || curl -fsS -X POST -H 'Content-Type: application/json' -d '{"text":"Studify backup job FAILED: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}","content":"Studify backup job FAILED"}' "$HOOK"
