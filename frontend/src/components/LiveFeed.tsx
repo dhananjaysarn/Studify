@@ -56,7 +56,10 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
   }
 
   const key = `${feed.id}|${topic}|${dq}`;
-  const { items, loading, error, at, newIds, refresh } = useLiveFeed(key, (signal) => feed.fetch({ q: dq, topic, signal }), REFRESH_MS, auto);
+  const { items, loading, error, at, newIds, refresh } = useLiveFeed(key, (signal) => Promise.race([
+    feed.fetch({ q: dq, topic, signal }),
+    new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("This is taking too long. Tap Refresh to try again.")), 25000)),
+  ]), REFRESH_MS, auto);
 
   const pool: FeedItem[] = onlySaved ? liveEntries(saved).map((s) => s.item) : items;
   const sources = useMemo(() => [...new Set(pool.map((i) => i.source))], [pool]);

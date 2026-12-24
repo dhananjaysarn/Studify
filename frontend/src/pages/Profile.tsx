@@ -85,7 +85,7 @@ export default function Profile() {
               {student.personalId ? (
                 <code className="rounded-md bg-slate-50 px-2 py-1 font-semibold text-[var(--color-text)]">{student.personalId}</code>
               ) : (
-                <span role="status" className="text-amber-700">Not loaded yet. Sign in again to refresh your profile; if it remains missing, ID setup needs to be applied on the backend.</span>
+                <span role="status" className="text-amber-700">Could not load right now. Reload the page; if it is still missing, contact support.</span>
               )}
               {student.personalId && (
                 <button type="button" onClick={() => void copyPersonalId()} className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline">

@@ -24,3 +24,12 @@ def database_from_url(url: str, *, conn_max_age: int = 60, sslmode: str = ""):
         "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {"sslmode": sslmode or query.get("sslmode", ["require"])[0]},
     }
+
+
+def use_transaction_pooler(db: dict, argv0: str) -> dict:
+    """Supabase's session pooler (port 5432) allows only a few clients, so web threads exhaust it and requests fail with 500.
+    The web server uses the transaction pooler (6543) instead. manage.py commands (migrate, backup) keep the session pooler."""
+    if not db["HOST"].endswith("pooler.supabase.com") or db["PORT"] != "5432" or argv0.endswith("manage.py"):
+        return db
+    return {**db, "PORT": "6543", "CONN_MAX_AGE": 0, "DISABLE_SERVER_SIDE_CURSORS": True,
+            "OPTIONS": {**db["OPTIONS"], "prepare_threshold": None}}  # prepared statements cannot cross transactions

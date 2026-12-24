@@ -25,6 +25,7 @@ import type {
 export type Theme = "light" | "dark";
 
 export type AppContextValue = {
+  loadFailed: string[];
   student: Student;
   currentUser: User | null;
   career: CareerProfile;

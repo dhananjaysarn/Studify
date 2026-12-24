@@ -39,6 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const ai = useAiChat(showToast);
 
   const { isAuthenticated } = profile.value;
+  const [loadFailed, setLoadFailed] = useState<string[]>([]);
   const { hydrate: hydrateProfile } = profile;
   const { hydrate: hydrateStudy } = study;
   const { hydrate: hydrateCareer } = career;
@@ -51,10 +52,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         return await api.get<T>(path);
       } catch {
-        if (!cancelled) showToast(`Unable to load ${domain}.`);
+        if (!cancelled) setLoadFailed((prev) => (prev.includes(domain) ? prev : [...prev, domain]));
         return null;
       }
     };
+    setLoadFailed([]);
     void (async () => {
       const [
         profileRes,
@@ -108,11 +110,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, showToast, hydrateProfile, hydrateStudy, hydrateCareer]);
+  }, [isAuthenticated, hydrateProfile, hydrateStudy, hydrateCareer]);
 
   const value = useMemo<AppContextValue>(
-    () => ({ ...profile.value, ...study.value, ...career.value, ...ai.value, analytics, toast, showToast, clearToast }),
-    [profile.value, study.value, career.value, ai.value, analytics, toast, showToast, clearToast]
+    () => ({ ...profile.value, ...study.value, ...career.value, ...ai.value, analytics, loadFailed, toast, showToast, clearToast }),
+    [profile.value, study.value, career.value, ai.value, analytics, loadFailed, toast, showToast, clearToast]
   );
 
   return (

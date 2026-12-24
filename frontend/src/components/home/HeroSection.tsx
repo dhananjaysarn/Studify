@@ -47,16 +47,16 @@ export default function HeroSection() {
           {/* Micro Metrics Pill Group */}
           <div className="mt-10 flex flex-wrap gap-2.5">
             <div className="stat-pill inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-              <span className="font-bold text-[var(--color-text)]">92%</span>
-              <span>Average Focus Score</span>
+              <span className="font-bold text-[var(--color-text)]">Study</span>
+              <span>Notes and exam papers</span>
             </div>
             <div className="stat-pill inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-              <span className="font-bold text-[var(--color-text)]">100%</span>
-              <span>Verified Opportunities</span>
+              <span className="font-bold text-[var(--color-text)]">Career</span>
+              <span>Jobs and internships</span>
             </div>
             <div className="stat-pill inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-              <span className="font-bold text-[var(--color-text)]">24/7</span>
-              <span>AI Academic Mentorship</span>
+              <span className="font-bold text-[var(--color-text)]">AI</span>
+              <span>Study help</span>
             </div>
           </div>
         </div>

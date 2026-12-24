@@ -1,3 +1,4 @@
+import { useAppContext } from "../context/AppContext";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "../components/ui";
@@ -24,6 +25,7 @@ export default function Learn() {
   const pg = useLearnPage();
   const { navigate, sendAiMessage, showToast, recordPaperAttempt, academicProfile, subjects, average, dataError, reload, tab, setTab, activePaper, setActivePaper, tabs } = pg;
   const [showAll, setShowAll] = useState(false);
+  const { loadFailed } = useAppContext();
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
@@ -69,7 +71,12 @@ export default function Learn() {
         )}
       </div>
 
-      {tab === "overview" && <OverviewTab pg={pg} />}
+      {tab === "overview" && (loadFailed.length ? (
+        <div role="alert" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm">
+          <p>Your study data could not load, so totals are hidden. Your saved work is not deleted.</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-2 rounded-lg border border-[var(--color-border)] px-3 py-2 font-semibold">Try again</button>
+        </div>
+      ) : <OverviewTab pg={pg} />)}
 
       {tab === "materials" && <MaterialsTab pg={pg} />}
 

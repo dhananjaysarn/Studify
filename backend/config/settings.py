@@ -13,12 +13,13 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import importlib.util
 import logging
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
-from config.database import database_from_url
+from config.database import database_from_url, use_transaction_pooler
 from config.secret import load_secret_key
 
 from .mongo_uri import encode_mongo_uri
@@ -128,7 +129,7 @@ DATABASES = {
 database_url = os.getenv("DATABASE_URL", "").strip()
 postgres = database_from_url(database_url, conn_max_age=int(os.getenv("DB_CONN_MAX_AGE", "60")), sslmode=os.getenv("DB_SSLMODE", ""))
 if postgres:
-    DATABASES["default"] = postgres
+    DATABASES["default"] = use_transaction_pooler(postgres, sys.argv[0])
 elif not DEBUG and not database_url:
     logging.getLogger("studify").warning("DATABASE_URL is not set: using a local SQLite file, which is lost on hosts with temporary disks.")
 
