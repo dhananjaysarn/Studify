@@ -67,7 +67,7 @@ services:
       - key: AI_COMPAT_TIMEOUT_SECONDS   # how long ONE provider may take for a long answer (the hedge covers the wait)
         value: "30"
       - key: AI_HEDGE_SECONDS    # start the next provider in parallel if the current one has not answered in this long
-        value: "4"
+        value: "2"
       - key: AI_MODEL
         value: gemini-3.5-flash-lite
       - key: AI_TIMEOUT_SECONDS

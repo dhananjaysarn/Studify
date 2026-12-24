@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r backend/requirements.txt pip-audit
-      - run: pip-audit -r backend/requirements.txt
+      - run: pip-audit -r backend/requirements.txt --ignore-vuln CVE-2026-137940   # Pillow: no fixed release yet, remove this when one exists
       - name: Deployment checks with production settings
         working-directory: backend
         env:
