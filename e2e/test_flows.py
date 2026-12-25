@@ -495,3 +495,11 @@ def test_every_route_loads_cleanly_on_desktop_and_phone(page):
             if extra > 1:
                 problems.append(f"{path} at {size['width']}px scrolls sideways by {extra}px")
     assert problems == [], "\n".join(problems)
+
+
+def test_exam_quick_start_reaches_ai(page):
+    login(page)
+    page.goto(SITE + "/dashboard")
+    page.fill("input[list='exam-subjects']", "DBMS normalization")
+    page.click("button:has-text('Important questions')")
+    expect(page.get_by_text("List the important exam questions on").first).to_be_visible()

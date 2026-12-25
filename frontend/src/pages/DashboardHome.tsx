@@ -1,3 +1,5 @@
+import AppChrome from "../components/AppChrome";
+import ExamStart from "../components/ExamStart";
 import FirstSteps from "../components/FirstSteps";
 import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, House, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
@@ -43,11 +45,12 @@ export default function DashboardHome() {
             <button type="button" onClick={() => setLogoutModalOpen(true)} aria-label="Sign out" title="Sign out" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><LogOut size={17} /></button>
           </div>
         </header>
-        <div className="mt-6"><FirstSteps /></div>
+        <div className="mt-6"><ExamStart /></div>
+        <div className="mx-auto mt-3 w-full max-w-2xl"><FirstSteps /></div>
 
         <section className="flex flex-1 flex-col justify-center py-6 text-center lg:py-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-primary)]">Your student operating system</p>
-          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-[var(--color-text)] sm:text-6xl">Choose where you want to make progress.</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-primary)]">More in Studify</p>
+          <h2 className="mx-auto mt-3 text-2xl font-semibold text-[var(--color-text)]">Explore everything else</h2>
           <p className="mx-auto mt-5 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)] sm:text-base">Move or drag your mouse over the stack, swipe on touch, or use the arrows to browse modules.</p>
           <div className="mx-auto mt-6 w-full max-w-7xl bg-transparent px-0 sm:px-4 lg:px-10">
             <CarouselStack items={modules} activePath="/dashboard" onSelect={navigate} />
@@ -61,6 +64,8 @@ export default function DashboardHome() {
           </div>
         </footer>
       </div>
+
+      <AppChrome />
 
       <Modal open={isSettingsOpen} onClose={closeSettings} title="Settings & Preferences">
         <div className="space-y-4">
