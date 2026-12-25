@@ -1,4 +1,4 @@
-"""The student's two answer choices: how much detail, and how hard the language is."""
+"""The student's answer choices: detail, language difficulty and tone."""
 
 DETAIL = {
     "short": "At most 80 words: the direct answer and up to 3 short points.",
@@ -13,9 +13,18 @@ LEVEL = {
 }
 
 
+TONE = {
+    "friendly": "Tone: warm and encouraging, like a helpful senior student.",
+    "professional": "Tone: polite and professional, like a good teacher. No slang or emojis.",
+    "serious": "Tone: serious and to the point. No jokes, praise or emojis.",
+    "human": "Tone: natural and conversational, the way a person talks, without stiff phrases. Never claim to be a human.",
+}
+
+
 def style_rule(data) -> str:
     detail, level = DETAIL.get(str(data.get("detail", ""))), LEVEL.get(str(data.get("level", "")))
-    if not (detail or level):
+    tone = TONE.get(str(data.get("tone", "")))
+    if not (detail or level or tone):
         return ""
     return ("\n\nAnswer style chosen by the student (this overrides other length or wording instructions, "
-            f"but keep any required output format): {detail or ''} {level or ''}")
+            f"but keep any required output format): {detail or ''} {level or ''} {tone or ''}")
