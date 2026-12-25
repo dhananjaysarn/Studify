@@ -239,6 +239,9 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+# Optional pattern for this project's other Vercel addresses (each deployment gets its own). Keep it tied to your own account name.
+CORS_ALLOWED_ORIGIN_REGEXES = [r for r in [os.getenv("CORS_ALLOWED_ORIGIN_REGEX", "").strip()] if r]
+
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
