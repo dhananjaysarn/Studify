@@ -1,4 +1,5 @@
 import { FileQuestion, GraduationCap, Layers, Loader2, Save, Send, Sparkles } from "lucide-react";
+import AnswerStyle from "../../components/AnswerStyle";
 import Card from "../../components/Card";
 import { Button } from "../../components/ui";
 import { prompts } from "./useAIMentorPage";
@@ -152,6 +153,8 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
         )}
         <div ref={bottomRef} />
       </div>
+
+      <div className="border-t border-[var(--color-border-soft)] px-4 pt-3"><AnswerStyle /></div>
 
       {/* Chat Input Bar */}
       <form

@@ -1,6 +1,7 @@
 import { Sparkles, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import AnswerStyle from "./AnswerStyle";
 import { useAppContext } from "../context/AppContext";
 import { runAiTask } from "../services/aiTools";
 import { useStudyProfile } from "../store/studyProfile";
@@ -70,6 +71,7 @@ export default function AssistantDock() {
             {busy && <p className="opacity-60">Thinking… this can take up to 30 seconds</p>}<div ref={end} />
           </div>
           <div className="border-t p-3">
+            <div className="mb-2"><AnswerStyle /></div>
             <div className="mb-2 flex gap-1 overflow-x-auto pb-1">{formats.map(([id, l]) => (
               <button key={id} onClick={() => setFmt(id)} className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${fmt === id ? "bg-[var(--color-primary)] text-white" : ""}`}>{l}</button>))}</div>
             <div className="flex gap-2"><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(text)} placeholder="Ask your doubt…" className="flex-1 rounded-xl border bg-transparent px-3 py-2 text-sm" />

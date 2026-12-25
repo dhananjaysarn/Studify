@@ -5,6 +5,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .style import style_rule
 from . import usage as ai_usage
 from .models import Conversation, Message
 from .services import generate_ai_response, generate_verified_response
@@ -91,7 +92,7 @@ class ChatView(AIBudgetMixin, APIView):
         prompt = f"Authorized student context:\n{context}\n"
         if user_context:
             prompt += f"\nUser-provided context:\n{user_context}\n"
-        prompt += f"\n{conversation_prompt}"
+        prompt += f"\n{conversation_prompt}{style_rule(request.data)}"
         try:
             provider_result = generate_with_gemini(
                 "You are Studify's educational assistant. Answer clearly and safely. "
@@ -251,7 +252,7 @@ class ToolView(AIBudgetMixin, APIView):
         prompt = (
             f"{SAFETY_RULES}\n\nTask schema: {TASK_PROMPTS[task]}\n\n"
             f"Learner profile: {learner}\nRecent learner signals: {signals}\n"
-            f"Account context: {json.dumps(context, default=str)[:3000]}\n\nInput: {payload}{extra}"
+            f"Account context: {json.dumps(context, default=str)[:3000]}\n\nInput: {payload}{extra}{style_rule(request.data)}"
         )
         try:
             if verify_wanted(task, request.data.get("verify")):

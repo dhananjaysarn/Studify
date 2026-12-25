@@ -1,3 +1,4 @@
+import { answerStyle } from "../components/AnswerStyle";
 import { useCallback, useMemo, useState } from "react";
 import { aiErrorMessage, api, withAiRetry } from "../services/api";
 import type { AIMessage, AIStructuredResponse } from "../types";
@@ -23,6 +24,7 @@ export function useAiChat(showToast: (message: string) => void) {
         const response = await withAiRetry(() =>
           api.post<ApiRecord>("/ai/chat/", {
             message,
+            ...answerStyle(),
             conversation_id: aiConversationId,
             context_text: `${context ?? ""}\nLearner profile & recent actions: ${(localStorage.getItem("studify_study_profile") ?? "").replace(/"dataUrl":"[^"]*"/g, "").slice(0, 2500)}`,
             context_areas: ["profile", "academics", "learning", "growth", "career", "discover"],
