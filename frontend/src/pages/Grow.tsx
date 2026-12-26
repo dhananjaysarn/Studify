@@ -1,6 +1,5 @@
 import ThemedSelect from "../components/ui/ThemedSelect";
 import ThemedDateTimePicker from "../components/ui/ThemedDateTimePicker";
-import PageAICard from "../components/PageAICard";
 import { Award, Check, CirclePlay, FolderKanban, Plus, RotateCcw, BookOpen, Sparkles, Trash2 } from "lucide-react";
 
 
@@ -22,9 +21,12 @@ export default function Grow() {
     toggleRoadmapItem, projects, tasks, toggleTask, addTask, deleteTask, deleteGoal, student, sendAiMessage, showToast,
   } = useAppContext();
 
-  const [preset, setPreset] = useState(25);
-  const [focus, setFocus] = useState(25 * 60);
+  const [preset, setPreset] = useState(() => Number(localStorage.getItem("studify.focusMin")) || 25);
+  const [focus, setFocus] = useState(preset * 60);
+  const [focusText, setFocusText] = useState(String(preset));
   const [running, setRunning] = useState(false);
+  const [onBreak, setOnBreak] = useState(false);
+  const [breakMin, setBreakMin] = useState(() => Number(localStorage.getItem("studify.breakMin")) || 5);
   const [goalOpen, setGoalOpen] = useState(false);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskSaving, setTaskSaving] = useState(false);
@@ -49,8 +51,13 @@ export default function Grow() {
         setFocus((v) => {
           if (v <= 1) {
             setRunning(false);
-            showToast("Pomodoro session completed! Great job!");
-            logFocusMinutes(preset);
+            if (onBreak) {
+              setOnBreak(false);
+              showToast("Break over. Ready to focus again?");
+            } else {
+              showToast("Pomodoro session completed! Great job!");
+              logFocusMinutes(preset);
+            }
             return preset * 60;
           }
           return v - 1;
@@ -60,7 +67,14 @@ export default function Grow() {
     return () => {
       if (intervalRef.current) window.clearInterval(intervalRef.current);
     };
-  }, [running, showToast, preset]);
+  }, [running, showToast, preset, onBreak]);
+
+  function chooseFocus(m: number) {
+    setFocusText(String(m));
+    setPreset(m);
+    setFocus(m * 60);
+    localStorage.setItem("studify.focusMin", String(m));
+  }
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
@@ -80,12 +94,6 @@ export default function Grow() {
 
   return (
     <div className="space-y-6">
-      <PageAICard title="AI Growth Coach" items={[
-        { label: "Plan my day", q: "Using my goals and pending tasks, plan my day by priority with time blocks.", format: "steps" },
-        { label: "Which goal first?", q: "Which of my goals should I focus on first this week and why?", format: "short" },
-        { label: "Break a goal into steps", q: "Pick my slowest goal and break it into weekly milestones.", format: "steps" },
-        { label: "Study habits quiz", q: "Quiz me on effective study and productivity habits.", format: "quiz" },
-        { label: "Motivate me", q: "I'm feeling stuck. Give me a practical 10-minute restart plan.", format: "short" }]} />
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--color-primary)]">Grow</p>
@@ -167,7 +175,7 @@ export default function Grow() {
             </div>
             <button
               type="button"
-              onClick={() => { setRunning(false); setFocus(preset * 60); }}
+              onClick={() => { setRunning(false); setOnBreak(false); setFocus(preset * 60); }}
               className="text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
               title="Reset timer"
               aria-label="Reset timer"
@@ -178,15 +186,41 @@ export default function Grow() {
           <p className="mt-6 text-center text-4xl font-semibold tracking-tight text-[var(--color-text)]">{minutes}</p>
           <div className="mt-3 flex justify-center gap-1.5">
             {[15, 25, 45, 60].map((m) => (
-              <button key={m} type="button" disabled={running} onClick={() => { setPreset(m); setFocus(m * 60); }}
+              <button key={m} type="button" disabled={running || onBreak} onClick={() => chooseFocus(m)}
                 className={`rounded-full border px-3 py-1 text-xs disabled:opacity-40 ${preset === m ? "bg-[var(--color-primary)] text-white" : ""}`}>{m}m</button>))}
           </div>
-          <p className="mt-2 text-center text-xs text-[var(--color-text-secondary)]">{preset}-minute deep focus session. Finished sessions are logged below.</p>
+          <p className="mt-2 text-center text-xs text-[var(--color-text-secondary)]">{onBreak ? "Break time. Relax, focus starts when you choose after the break." : `${preset}-minute deep focus session. Finished sessions are logged below.`}</p>
+          <label className="mt-3 flex items-center justify-center gap-2 text-sm">
+            Focus
+            <input type="number" min={1} max={180} value={focusText} disabled={running || onBreak} aria-label="Focus minutes"
+              onChange={(e) => {
+                const v = Math.min(180, Math.floor(Number(e.target.value) || 0));
+                if (v >= 1) chooseFocus(v); else setFocusText("");
+              }}
+              onBlur={() => setFocusText(String(preset))}
+              className="w-20 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-center disabled:opacity-40" />
+            minutes
+          </label>
+          <label className="mt-3 flex items-center justify-center gap-2 text-sm">
+            Break
+            <input type="number" min={1} max={60} value={breakMin || ""} disabled={onBreak} aria-label="Break minutes"
+              onChange={(e) => {
+                const v = Math.min(60, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+                setBreakMin(v);
+                if (v) localStorage.setItem("studify.breakMin", String(v));
+              }}
+              className="w-20 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-center disabled:opacity-40" />
+            minutes
+          </label>
           <div className="mt-6 flex gap-2">
             <Button className="flex-1" onClick={() => setRunning(!running)}>
-              <CirclePlay size={16} />{running ? preset === 5 ? "Pause break" : "Pause focus" : "Start focus"}
+              <CirclePlay size={16} />{onBreak ? running ? "Pause break" : "Resume break" : running ? "Pause focus" : "Start focus"}
             </Button>
-            <Button variant="secondary" onClick={() => { setPreset(5); setFocus(5 * 60); setRunning(true); }}>5m Break</Button>
+            {onBreak ? (
+              <Button variant="secondary" onClick={() => { setOnBreak(false); setRunning(false); setFocus(preset * 60); }}>End break</Button>
+            ) : (
+              <Button variant="secondary" disabled={!breakMin} onClick={() => { setOnBreak(true); setFocus(breakMin * 60); setRunning(true); }}>Take break</Button>
+            )}
           </div>
         </Card>
       </section>

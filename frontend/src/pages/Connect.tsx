@@ -1,7 +1,6 @@
 import { BellRing, BellOff, BookOpen, MessageCircle, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import PageAICard from "../components/PageAICard";
 import ChatList from "../components/connect/ChatList";
 import ChatPane from "../components/connect/ChatPane";
 import { JoinCodeModal, NewChatModal, NewGroupModal } from "../components/connect/Dialogs";
@@ -115,10 +114,6 @@ export default function Connect() {
       {tab === "links" && <Links />}
       {ok && tab === "mod" && isMod && <Moderation say={say} />}
 
-      <PageAICard title="AI Study Partner" items={[
-        { label: "Run a study group", q: "What are effective ways to run a study group? Give a short plan.", format: "flash_notes" },
-        { label: "Explain to a friend", q: "Help me explain a concept to a classmate simply. Ask me which concept.", format: "eli5" },
-        { label: "Plan a revision week", q: "Help me plan a 5-day group revision schedule before exams. Ask which subjects.", format: "flash_notes" }]} />
 
       <NewGroupModal open={dlg === "group"} onClose={() => setDlg(null)} say={say} onCreated={(id) => { void refresh().then(() => open(id)); toast("Group created"); }} />
       <NewChatModal open={dlg === "chat"} onClose={() => setDlg(null)} say={say} onOpened={(id) => { void refresh().then(() => open(id)); }} />

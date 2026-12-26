@@ -182,10 +182,32 @@ export const backendFeed = (kind: "jobs" | "internships" | "courses" | "skills",
   fn.notice = "";
   if (!api.isConfigured) {
     if (fallback) return fallback({ q, topic, signal });
+    if (kind === "courses") {
+      const t = encodeURIComponent([topic, q || role].filter(Boolean).join(" ") || "programming");
+      return [{ id: "link:swayam", title: "Find courses on SWAYAM", url: `https://swayam.gov.in/search_courses?searchText=${t}`, source: "SWAYAM", summary: "Free courses from Indian institutes." }];
+    }
     throw new Error("This live feed needs the Studify backend to be connected.");
   }
   const term = [topic, q || role].filter(Boolean).join(" ").trim();
-  const d = await api.get<{ results: LiveCard[]; errors?: { source: string }[]; stale_sources?: string[] }>(`/library/live/?${new URLSearchParams({ kind, q: term, skills: skills.slice(0, 12).join(",") })}`);
+  // Courses must always suggest something, even if the live sources fail or return nothing.
+  const courseLinks = (): FeedItem[] => {
+    if (kind !== "courses") return [];
+    const t = encodeURIComponent(term || skills[0] || "programming");
+    return [
+      ["SWAYAM / NPTEL", `https://swayam.gov.in/search_courses?searchText=${t}`],
+      ["Coursera", `https://www.coursera.org/search?query=${t}`],
+      ["YouTube", `https://www.youtube.com/results?search_query=${t}+full+course`],
+    ].map(([source, url]) => ({ id: `link:${source}`, title: `${decodeURIComponent(t)} courses on ${source}`, url, source, summary: "Open the search results on this site." }));
+  };
+  let d: { results: LiveCard[]; errors?: { source: string }[]; stale_sources?: string[] } | null | undefined;
+  try {
+    d = await api.get(`/library/live/?${new URLSearchParams({ kind, q: term, skills: skills.slice(0, 12).join(",") })}`);
+  } catch (error) {
+    if (kind !== "courses") throw error;
+    fn.notice = "Live courses are unavailable right now. Here are direct course searches.";
+    return courseLinks();
+  }
+  if (kind === "courses" && !d?.results?.length) return courseLinks();
   const down = (d?.errors ?? []).map((e) => e.source);
   if (down.length) fn.notice = `${down.join(", ")} ${down.length > 1 ? "are" : "is"} not answering right now. Showing results from the other sources.`;
   else if (d?.stale_sources?.length) fn.notice = "Some results come from a copy saved a little while ago.";

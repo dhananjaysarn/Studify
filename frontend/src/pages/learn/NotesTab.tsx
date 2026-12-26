@@ -1,16 +1,27 @@
+import { NotesMaker } from "../../components/StudyExtras";
 import { FileText, Plus, Search, Star, StickyNote, Trash2 } from "lucide-react";
 import Card from "../../components/Card";
 import { Badge, EmptyState } from "../../components/ui";
 import SavedMaterial from "../../components/SavedMaterial";
-import LiveLibrary from "../../components/LiveLibrary";
+import { useState } from "react";
 import { type LearnPage } from "./useLearnPage";
 
 export default function NotesTab({ pg }: { pg: LearnPage }) {
   const { deleteNote, toggleNoteFavorite, query, setQuery, setNoteOpen, setEditNote, setDraft, filteredNotes } = pg;
+  const [view, setView] = useState<"mine" | "saved">("mine");
+  const toggle = (
+    <div className="mb-4 flex gap-2">
+      {([["mine", "My notes"], ["saved", "Saved from AI & library"]] as const).map(([id, label]) => (
+        <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+          className={`rounded-full border px-4 py-1.5 text-sm ${view === id ? "bg-[var(--color-primary)] text-white" : ""}`}>{label}</button>
+      ))}
+    </div>
+  );
+  if (view === "saved") return <section>{toggle}<SavedMaterial /></section>;
   return (
     <section>
-      <LiveLibrary mode="notes" />
-      <SavedMaterial />
+      {toggle}
+      <NotesMaker />
       <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">NOTES</p>
       <h2 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">Your study notes</h2>
       <div className="flex gap-2 mb-4">

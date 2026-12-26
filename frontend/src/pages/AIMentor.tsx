@@ -13,7 +13,7 @@ const CHOICES = [
 
 export default function AIMentor() {
   const pg = useAIMentorPage();
-  const { mode, setMode, clearAiConversation } = pg;
+  const { mode, setMode } = pg;
   const [view, setView] = useState<"ask" | "tools">("ask");
   const panel = useRef<HTMLDivElement>(null);
   const scroll = () => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -51,7 +51,6 @@ export default function AIMentor() {
         ) : (
           <>
             <ChatPanel pg={pg} />
-            <button type="button" onClick={clearAiConversation} className="py-2 text-sm text-[var(--color-text-secondary)] underline">Clear chat</button>
           </>
         )}
       </div>

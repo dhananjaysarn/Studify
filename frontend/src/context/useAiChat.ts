@@ -40,7 +40,7 @@ export function useAiChat(showToast: (message: string) => void) {
             id: text(assistant.id, crypto.randomUUID()),
             role: "mentor",
             content: text(assistant.content),
-            createdAt: text(assistant.created_at, "Now"),
+            createdAt: new Date(text(assistant.created_at, "") || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             context,
             structured: assistant.structured as AIStructuredResponse | undefined,
             actions: Array.isArray(assistant.actions) ? assistant.actions.map(String) : [],

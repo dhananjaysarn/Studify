@@ -1,3 +1,4 @@
+import PublicFooter from "../components/public/PublicFooter";
 import AppChrome from "../components/AppChrome";
 import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, House, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
@@ -29,8 +30,9 @@ export default function DashboardHome() {
   }
 
   return (
-    <main className="min-h-screen bg-transparent px-5 py-6 sm:px-8 lg:px-12 lg:py-10" data-page="dashboard">
-      <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1440px] flex-col">
+    <div className="flex min-h-screen flex-col">
+    <main className="flex-1 bg-transparent px-5 py-6 sm:px-8 lg:px-12 lg:py-10" data-page="dashboard">
+      <div className="mx-auto flex max-w-[1440px] flex-col">
         <header className="flex items-start justify-between gap-6">
           <Link to="/" className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm">S</span>
@@ -74,5 +76,7 @@ export default function DashboardHome() {
         <div className="space-y-4"><p className="text-sm text-[var(--color-text-secondary)]">Are you sure you want to log out? You will need to sign in again to continue.</p><div className="flex justify-end gap-2 pt-2"><Button variant="secondary" onClick={() => setLogoutModalOpen(false)}>Cancel</Button><Button onClick={handleLogout} className="bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]">Log out</Button></div></div>
       </Modal>
     </main>
+    <PublicFooter />
+    </div>
   );
 }

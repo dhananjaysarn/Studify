@@ -1,6 +1,4 @@
 import OfficialSources from "../components/OfficialSources";
-import PageAICard from "../components/PageAICard";
-import LiveFeed from "../components/LiveFeed";
 import { Sparkles } from "lucide-react";
 import { HeroCarousel } from "../components/ui/hero-carousel";
 import DiscoverBrowse from "./discover/DiscoverBrowse";
@@ -10,21 +8,10 @@ import { useDiscoverPage } from "./discover/useDiscoverPage";
 
 export default function Discover() {
   const pg = useDiscoverPage();
-  const { opportunities, student, career, liveFeeds, trackerView, setTrackerView, featuredCarouselItems } = pg;
+  const { opportunities, student, career, trackerView, setTrackerView, featuredCarouselItems } = pg;
   return (
     <div className="space-y-8">
-      <LiveFeed feeds={liveFeeds} />
       <OfficialSources group="scholarships" />
-      <PageAICard
-        title="AI Opportunity Guide"
-        items={[
-          { label: "Best matches for me", q: "Based on my course, skills and target role, which types of opportunities should I apply to first?", format: "flash_notes" },
-          { label: "Prepare for a hackathon", q: "How do I prepare for my first hackathon? Give a checklist.", format: "steps" },
-          { label: "Scholarship tips", q: "How do I write a strong scholarship application? Give a short guide.", format: "flash_notes" },
-          { label: "Internship cold email", q: "Write a short internship application email for my target role using my profile.", format: "short" },
-          { label: "Quiz: application readiness", q: "Quiz me on how to apply for internships.", format: "quiz" },
-        ]}
-      />
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--color-primary)]" data-letters>

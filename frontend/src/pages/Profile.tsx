@@ -9,11 +9,10 @@ import { Badge, Button, ProgressBar } from "../components/ui";
 import MfaSettings from "../components/MfaSettings";
 import DeleteAccount from "../components/DeleteAccount";
 import ProfilePlatforms from "../components/ProfilePlatforms";
-import ProfileProjects from "../components/ProfileProjects";
+import { Link as ProjectsLink } from "react-router-dom";
 import { detectPlatform } from "../utils/platforms";
 import ProfileCredentials from "../components/ProfileCredentials";
 import ProfileExtras from "../components/ProfileExtras";
-import ProfileAttendance from "../components/ProfileAttendance";
 import AttachFiles from "../components/AttachFiles";
 import { useAppContext } from "../context/AppContext";
 import ThemedDateTimePicker from "../components/ui/ThemedDateTimePicker";
@@ -133,11 +132,11 @@ export default function Profile() {
       </section>
 
       <MfaSettings />
-      <ProfileProjects />
+      <ProjectsLink to="/build" className="block rounded-2xl border border-[var(--color-border)] p-4 text-sm font-semibold text-[var(--color-primary)]">My projects are in Build →</ProjectsLink>
       <DeleteAccount />
       <ProfilePlatforms />
       <ProfileCredentials />
-      <ProfileAttendance />
+      <ProjectsLink to="/learn?tab=toolkit" className="block rounded-2xl border border-[var(--color-border)] p-4 text-sm font-semibold text-[var(--color-primary)]">Attendance is in Learn → Toolkit →</ProjectsLink>
       <ProfileExtras />
 
       <Card className="p-5">

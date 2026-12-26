@@ -57,6 +57,7 @@ export default function AssistantDock() {
     setBusy(false);
   }
 
+  if (pathname.startsWith("/ai-brain")) return null; // the page itself is the chat
   return (
     <>
       <button onClick={() => setOpen(true)} aria-label="Open Studify AI" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg"><Sparkles size={22} /></button>

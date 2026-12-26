@@ -43,7 +43,7 @@ export default function ModuleLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent" data-page={pageAccents[location.pathname] ?? "workspace"}>
+    <div className="flex min-h-screen flex-col bg-transparent" data-page={pageAccents[location.pathname] ?? "workspace"}>
       <AppChrome />
       <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-sm">
         <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-5 sm:px-8">
@@ -61,7 +61,7 @@ export default function ModuleLayout() {
           </div>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1600px] px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
         <div className="mb-5 sm:hidden"><Link to="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)]"><ArrowLeft size={14} /> All modules</Link></div>
         <Outlet />
       </main>

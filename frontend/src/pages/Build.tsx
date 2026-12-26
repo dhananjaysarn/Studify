@@ -1,7 +1,6 @@
 import { Hammer } from "lucide-react";
 import { useState } from "react";
 import TeamHub from "../components/build/TeamHub";
-import PageAICard from "../components/PageAICard";
 import ProfileProjects from "../components/ProfileProjects";
 import { useAppContext } from "../context/AppContext";
 import { detectPlatform } from "../utils/platforms";
@@ -18,11 +17,6 @@ export default function Build() {
         <p className="text-sm text-[var(--color-text-secondary)]">Your projects are saved to your account and also appear on your profile.</p>
       </header>
 
-      <PageAICard title="AI Project Planner" items={[
-        { label: "Plan a project", q: "Help me plan a student project for my target role: scope, features, tech stack and a 4-week timeline.", format: "steps" },
-        { label: "Startup idea check", q: "Help me define the problem, solution and target users for a startup idea. Ask me about my idea first.", format: "steps" },
-        { label: "MVP checklist", q: "Give me a checklist for building an MVP in 2 weeks.", format: "flash_notes" },
-        { label: "README help", q: "What should a good GitHub README for a student project include?", format: "flash_notes" }]} />
 
       <section className="grid gap-6 lg:grid-cols-2">
         <ProfileProjects />

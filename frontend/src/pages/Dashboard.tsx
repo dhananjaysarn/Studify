@@ -193,7 +193,7 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-          <Link to="/career?tab=opportunities" className="mt-3 inline-flex text-sm font-medium text-indigo-600">Explore all →</Link>
+          <Link to="/discover?view=mine" className="mt-3 inline-flex text-sm font-medium text-indigo-600">Explore all →</Link>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-[var(--color-text-muted)]">STUDY MATERIALS</p>

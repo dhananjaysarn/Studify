@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useAppContext } from "../context/AppContext";
 import { runAiTask } from "../services/aiTools";
 import { useStudyProfile } from "../store/studyProfile";
@@ -11,6 +11,14 @@ export default function ResumeBuilder() {
   const { profile } = useStudyProfile();
   const [f, setF] = useState({ name: student.name, email: student.email, phone: student.phone, location: student.location, role: student.targetRole,
     summary: student.about, education: `${student.course}${student.college ? `, ${student.college}` : ""}${student.semester ? ` (${student.semester})` : ""}`.replace(/^, /, ""), achievements: "" });
+  // The profile can arrive after this form opens (direct link or refresh), so fill any still-empty field then.
+  useEffect(() => {
+    setF((x) => ({ ...x,
+      name: x.name || student.name || "", email: x.email || student.email || "", phone: x.phone || student.phone || "",
+      location: x.location || student.location || "", role: x.role || student.targetRole || "", summary: x.summary || student.about || "",
+      education: x.education || [student.course, student.college].filter(Boolean).join(", "),
+    }));
+  }, [student]);
   const [show, setShow] = useState({ skills: true, projects: true, certs: true, links: true });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");

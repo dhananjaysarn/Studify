@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, Compass, ExternalLink, Sparkles } from "lucide-react";
+import { Briefcase, Compass, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/AppContext";
@@ -7,7 +7,7 @@ import { Badge, Button, ProgressBar } from "./ui";
 
 export default function CareerGuidance() {
   const navigate = useNavigate();
-  const { skills, career, student, projects, certifications, opportunities, updateCareer, sendAiMessage } = useAppContext();
+  const { skills, career, student, projects, certifications, updateCareer, sendAiMessage } = useAppContext();
   const role = resolveRole(career.role || student.targetRole || "");
   const guide = ROLE_GUIDES[role];
 
@@ -24,28 +24,11 @@ export default function CareerGuidance() {
     else list.push({ title: "Make your best project stand out", body: `Next idea: ${guide.project}` });
     if (certifications.filter((c) => c.status === "Completed").length < 1) list.push({ title: "Earn one certificate", body: guide.certificate });
     list.push({ title: "Tip from recruiters", body: guide.tip });
-    list.push({ title: "Start applying", body: "Apply to 3 matching roles a week, even before you feel ready. Track each one under Opportunities." });
+    list.push({ title: "Start applying", body: "Apply to 3 matching roles a week, even before you feel ready. Track each one under Discover." });
     return list;
   }, [missing, projects.length, certifications, guide]);
 
   const mySkillNames = skills.filter((s) => s.progress >= 20).map((s) => s.name);
-  const jobs = useMemo(() => {
-    const roleWords = role.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
-    return opportunities
-      .filter((o) => o.applicationStatus !== "Expired")
-      .map((o) => {
-        const wanted = o.skills.length ? o.skills : guide.skills.filter((s) => `${o.title} ${o.description} ${o.requirements.join(" ")}`.toLowerCase().includes(s.toLowerCase()));
-        const matched = wanted.filter((s) => hasSkill(s, skills));
-        const gap = wanted.filter((s) => !hasSkill(s, skills));
-        const roleHit = roleWords.some((w) => `${o.title} ${o.description}`.toLowerCase().includes(w));
-        const base = wanted.length ? (matched.length / wanted.length) * 80 : 20;
-        const score = Math.min(100, Math.round(base + (roleHit ? 20 : 0)));
-        return { o, matched, gap, score };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
-  }, [opportunities, skills, guide, role]);
-
   return (
     <div className="space-y-6">
       <section className="studify-card space-y-4 p-5">
@@ -101,35 +84,7 @@ export default function CareerGuidance() {
         </Button>
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-2 font-semibold"><Briefcase size={18} /> Job and internship recommendations</h3>
-          <button type="button" onClick={() => navigate("/career?tab=opportunities")} className="text-sm text-[var(--color-primary)] hover:underline">See all →</button>
-        </div>
-        {jobs.length === 0 ? (
-          <div className="studify-card p-5 text-sm text-[var(--color-muted)]">No openings loaded yet. Open the Opportunities tab to refresh the list.</div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {jobs.map(({ o, matched, gap, score }) => (
-              <article key={o.id} className="studify-card space-y-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{o.title}</p>
-                    <p className="text-xs text-[var(--color-muted)]">{o.organization} · {o.type} · {o.mode}{o.location ? ` · ${o.location}` : ""}</p>
-                  </div>
-                  <Badge tone={score >= 70 ? "emerald" : score >= 40 ? "amber" : "slate"}>{score}% match</Badge>
-                </div>
-                {matched.length > 0 && <p className="text-xs"><span className="font-semibold">You match:</span> {matched.join(", ")}</p>}
-                {gap.length > 0 && <p className="text-xs text-[var(--color-muted)]"><span className="font-semibold">To improve:</span> {gap.join(", ")}</p>}
-                <div className="flex gap-2 pt-1">
-                  <Button size="sm" variant="secondary" onClick={() => navigate("/career?tab=opportunities")}>Details <ArrowRight size={14} /></Button>
-                  {o.officialUrl && <a href={o.officialUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm">Apply <ExternalLink size={14} /></a>}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <Button variant="secondary" onClick={() => navigate("/discover?view=mine")}><Briefcase size={16} /> See jobs and internships in Discover</Button>
     </div>
   );
 }

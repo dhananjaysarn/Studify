@@ -114,15 +114,14 @@ def test_career_guidance_and_jobs(page):
     login(page)
     page.goto(SITE + "/career?tab=guidance")
     expect(page.get_by_text("Skill readiness")).to_be_visible()
-    expect(page.get_by_text("Job and internship recommendations")).to_be_visible()
-    assert page.locator("article").count() >= 1
+    expect(page.get_by_text("See jobs and internships in Discover")).to_be_visible()
     page.select_option("select[aria-label='Target role']", "Data Analyst")
     expect(page.get_by_text("Your path to Data Analyst")).to_be_visible()
     page.reload()
     expect(page.get_by_text("Your path to Data Analyst")).to_be_visible()  # persisted on the server
-    page.click("[role=tab]:has-text('All opportunities')")
-    expect(page.get_by_role("tab", name="All opportunities")).to_have_attribute("aria-selected", "true")
-    expect(page.get_by_role("tab", name="Guidance & jobs")).to_have_attribute("aria-selected", "false")
+    page.click("[role=tab]:has-text('Resume')")
+    expect(page.get_by_role("tab", name="Resume")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Guidance")).to_have_attribute("aria-selected", "false")
 
 
 # ---------------------------------------------------------------- Build (projects + teamwork)

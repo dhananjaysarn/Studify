@@ -1,3 +1,5 @@
+import Discover from "./Discover";
+import { useSearchParams } from "react-router-dom";
 import { Bookmark, BookmarkCheck, ExternalLink, Search, Sparkles, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -100,7 +102,7 @@ function Directory() {
 }
 
 export default function DiscoverHub() {
-  const [mode, setMode] = useState<"live" | "directory">("live");
+  const [mode, setMode] = useState<"live" | "directory" | "mine">(useSearchParams()[0].get("view") === "mine" ? "mine" : "live");
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-[var(--color-primary)] text-white" : "border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]"}`;
   return (
     <div className="space-y-5">
@@ -112,8 +114,9 @@ export default function DiscoverHub() {
       <div className="flex gap-2" role="tablist" aria-label="Discover view">
         <button role="tab" aria-selected={mode === "live"} onClick={() => setMode("live")} className={tab(mode === "live")}>⚡ Live now</button>
         <button role="tab" aria-selected={mode === "directory"} onClick={() => setMode("directory")} className={tab(mode === "directory")}>📂 Directory</button>
+        <button role="tab" aria-selected={mode === "mine"} onClick={() => setMode("mine")} className={tab(mode === "mine")}>🎯 My opportunities</button>
       </div>
-      {mode === "live" ? <LiveFeed feeds={exploreFeeds} /> : <Directory />}
+      {mode === "live" ? <LiveFeed feeds={exploreFeeds} /> : mode === "directory" ? <Directory /> : <Discover />}
     </div>
   );
 }

@@ -15,12 +15,19 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
             <Sparkles size={16} />
             <span className="text-sm font-semibold">Live AI Tutor Session</span>
           </div>
-          <span className="text-xs text-[var(--color-text-muted)]">Context: Computer Engineering Sem V</span>
+          <button
+            type="button"
+            disabled={aiMessages.length === 0}
+            onClick={() => { if (window.confirm("Clear this chat?")) pg.clearAiConversation(); }}
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-danger)] disabled:opacity-40"
+          >
+            🗑 Clear chat
+          </button>
         </div>
       </div>
 
       {/* Message Feed */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         {aiMessages.length === 0 ? (
           <div className="my-auto max-w-xl py-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-soft)] text-indigo-600">
@@ -63,6 +70,12 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
 
                   {/* Text Body */}
                   <div className="whitespace-pre-wrap">{item.content.split("**").map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))}</div>
+
+                  {!isUser && !structured && (
+                    <button type="button" onClick={() => handleAction("Save as Note", undefined, item.content)} className="mt-3 inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] px-2.5 py-1 text-xs font-medium">
+                      <Save size={13} /> Save as Note
+                    </button>
+                  )}
 
                   {/* Structured Callout Blocks for AI responses */}
                   {!isUser && structured && (
@@ -154,7 +167,7 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-[var(--color-border-soft)] px-4 pt-3"><AnswerStyle /></div>
+      <div className="shrink-0 border-t border-[var(--color-border-soft)] px-4 py-3"><AnswerStyle /></div>
 
       {/* Chat Input Bar */}
       <form
@@ -162,7 +175,7 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
           e.preventDefault();
           send();
         }}
-        className="flex gap-2 border-t border-[var(--color-border-soft)] bg-[var(--color-surface)] p-4"
+        className="flex shrink-0 gap-2 border-t border-[var(--color-border-soft)] bg-[var(--color-surface)] p-4"
       >
         <input
           value={message}

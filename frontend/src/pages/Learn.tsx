@@ -6,12 +6,11 @@ import AcademicSetup from "../components/AcademicSetup";
 import PaperLibrary from "../components/PaperLibrary";
 import PaperSolver from "./learn/PaperSolver";
 import StudentToolkit from "../components/StudentToolkit";
-import { CgpaCalculator, NotesMaker } from "../components/StudyExtras";
+import { CgpaCalculator, } from "../components/StudyExtras";
 import ExamMode from "../components/ExamMode";
 import OfficialSources from "../components/OfficialSources";
 import LiveFeed from "../components/LiveFeed";
 import { learnFeeds } from "../data/liveFeedDefs";
-import AiLabTab from "./learn/AiLabTab";
 import DocumentsTab from "./learn/DocumentsTab";
 import LearnModals from "./learn/LearnModals";
 import MaterialsTab from "./learn/MaterialsTab";
@@ -100,13 +99,10 @@ export default function Learn() {
 
       {tab === "toolkit" && (
         <div className="space-y-6">
-          <NotesMaker />
           <CgpaCalculator />
           <StudentToolkit />
         </div>
       )}
-
-      {tab === "ai-lab" && <AiLabTab pg={pg} />}
 
       <LearnModals pg={pg} />
 

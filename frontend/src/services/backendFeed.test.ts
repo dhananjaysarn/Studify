@@ -25,7 +25,7 @@ describe("backendFeed", () => {
 
   it("returns an empty list (not a crash) when the backend sends nothing", async () => {
     get.mockResolvedValue(undefined);
-    expect(await backendFeed("courses")({ q: "sql", topic: "" })).toEqual([]);
+    expect(await backendFeed("jobs")({ q: "sql", topic: "" })).toEqual([]);
   });
 });
 

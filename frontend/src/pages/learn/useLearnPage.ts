@@ -4,7 +4,7 @@ import { useAcademicData } from "../../hooks/useAcademicData";
 import { useAppContext } from "../../context/AppContext";
 import { type Assignment, type MaterialType, type Note, type QuestionPaper, type StudyMaterial, type Subject } from "../../types";
 
-export type Tab = "overview" | "live" | "materials" | "notes" | "papers" | "schedule" | "results" | "documents" | "ai-lab" | "toolkit";
+export type Tab = "overview" | "live" | "materials" | "notes" | "papers" | "schedule" | "results" | "documents" | "toolkit";
 
 export const materialTypes: (MaterialType | "All")[] = ["All", "PDF", "Notes", "Video", "Lecture", "Presentation", "Document", "Previous Question Paper", "Reference Link"];
 
@@ -36,7 +36,8 @@ export function useLearnPage() {
 
   const [tab, setTab] = useState<Tab>(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab") as Tab | null;
-    const known: Tab[] = ["overview", "live", "materials", "notes", "papers", "schedule", "results", "documents", "ai-lab", "toolkit"];
+    if (wanted === ("ai-lab" as Tab)) window.location.replace(`${import.meta.env.BASE_URL}ai-brain`);
+    const known: Tab[] = ["overview", "live", "materials", "notes", "papers", "schedule", "results", "documents", "toolkit"];
     return wanted && known.includes(wanted) ? wanted : "overview";
   });
   const [activePaper, setActivePaper] = useState<QuestionPaper | null>(null);
@@ -142,7 +143,6 @@ export function useLearnPage() {
     { id: "results", label: "Results" },
     { id: "documents", label: "Documents" },
     { id: "live", label: "Live Feed" },
-    { id: "ai-lab", label: "AI Study Lab" },
   ];
 
   return {
