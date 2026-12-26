@@ -1,5 +1,5 @@
 import ThemedSelect from "./ui/ThemedSelect";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 import { saveMaterial } from "../services/library";
 import { downloadText, toMarkdown } from "../utils/markdown";
@@ -58,6 +58,8 @@ export default function AIStudio({ mode }: { mode: "study" | "career" }) {
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [err, setErr] = useState("");
   const [data, setData] = useState<any>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (data || err) end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [data, err]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [note, setNote] = useState("");
 
@@ -122,6 +124,7 @@ ${toMarkdown(r)}
           : tool.id === "flashcards" && Array.isArray(r.cards) ? <Cards cards={r.cards} /> : <Generic data={r} />}
         <p className="mt-3 text-[11px] opacity-60">AI-generated from standard syllabi. Verify important facts with your textbook or university site.</p>
       </div>}
+      <div ref={end} />
     </section>
   );
 }

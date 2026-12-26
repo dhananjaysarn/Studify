@@ -66,6 +66,14 @@ export default function Contact() {
 
     try {
       await api.post("/contact/", { name, email, subject, message });
+      // Email copy to the owner. The message is already saved, so a mail failure never fails the form.
+      if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+        void fetch("https://formsubmit.co/ajax/dhananjaysarnaik12@gmail.com", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ name, email, subject, message, _subject: `Studify contact: ${subject}` }),
+        }).catch(() => undefined);
+      }
       setStatus("success");
       setName("");
       setEmail("");

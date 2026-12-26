@@ -17,7 +17,7 @@ const GUIDE: Section[] = [
 
 const PRIVACY: Section[] = [
   { h: "What we store", items: ["Your account details (name, email, sign-in method).", "What you add: profile, subjects, notes, files, marks, attendance, due dates, projects, messages and AI chats.", "Basic technical logs, used to fix errors and stop abuse. Some settings stay in your browser."] },
-  { h: "Who processes it", items: ["Hosting, sign-in and database providers, including Vercel, Render, Supabase and MongoDB.", "AI questions and attached content are sent to third-party AI providers to get an answer. Do not type passwords, ID numbers or other private details.", "Links and live feeds open other websites, which have their own rules."] },
+  { h: "Who processes it", items: ["Hosting, sign-in and database providers, including Vercel, Render, Supabase and MongoDB.", "AI questions and attached content are sent to third-party AI providers to get an answer. Do not type passwords, ID numbers or other private details.", "Contact form messages are emailed to the site owner through FormSubmit.", "Links and live feeds open other websites, which have their own rules."] },
   { h: "Your choices", items: ["You can edit your content and delete your account from Profile.", "Backups and logs may keep copies for a limited time.", "Questions about your data: use the Contact page."] },
 ];
 

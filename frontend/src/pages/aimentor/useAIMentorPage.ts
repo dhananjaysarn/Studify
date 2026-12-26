@@ -3,25 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { type AIStructuredResponse } from "../../types";
 
-export const quickActions = [
-  { label: "Explain Topic", prompt: "Explain normalization in DBMS" },
-  { label: "Solve Doubt", prompt: "What is deadlock in Operating Systems?" },
-  { label: "Summarize", prompt: "Summarize DBMS Chapter 5 Normalization and key properties" },
-  { label: "Generate Notes", prompt: "Generate structured study notes on OS Process Scheduling" },
-  { label: "Generate Quiz", prompt: "Generate quiz questions on Deadlock Coffman conditions" },
-  { label: "Flashcards", prompt: "Create flashcards for Database Normalization 1NF to BCNF" },
-  { label: "Study Plan", prompt: "Create a 3-day revision plan for my upcoming exams" },
-  { label: "Exam Prep", prompt: "Prepare me for my OS Mid-term exam on Sep 8" },
-  { label: "Career Advice", prompt: "Give me tailored career advice for Full-Stack Developer" },
-  { label: "Skill Advice", prompt: "How should I close my Docker skill gap (currently 32%)?" },
-];
-
 export const prompts = [
-  "What is deadlock in Operating Systems?",
-  "Explain normalization in DBMS with examples",
-  "Create a revision plan for my OS exam on Sep 8",
-  "What skill should I learn next for Full-Stack Developer?",
-  "How to containerize a React and Django app with Docker?",
+  "What is a database?",
+  "Explain normalization with an example",
+  "What is deadlock in an operating system?",
 ];
 
 export type AIMode = "chat" | "doubt" | "quiz" | "flashcards" | "study-plan";
@@ -80,7 +65,7 @@ export function useAIMentorPage() {
         id: crypto.randomUUID(),
         title: title.length > 35 ? `${title}...` : title,
         content,
-        subject: "Database Systems",
+        subject: "General",
         tags: ["ai-mentor", "revision"],
         favorite: true,
         updatedAt: "Just now",
