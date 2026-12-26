@@ -152,7 +152,7 @@ export default function ThemedDateTimePicker({ type, value, onChange, "aria-labe
         <div
           role="dialog"
           aria-label={`Choose ${label.toLowerCase()}`}
-          className={`absolute ${alignRight ? "right-0" : "left-0"} top-full z-[80] mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[var(--color-text)] shadow-xl`}
+          className={`absolute ${alignRight ? "right-0" : "left-0"} solid-panel top-full z-[80] mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[var(--color-text)] shadow-xl`}
         >
           {type !== "time" && (
             <section aria-label="Calendar">

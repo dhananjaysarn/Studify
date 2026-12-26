@@ -52,6 +52,7 @@ export default function ModuleLayout() {
             <span><span className="block text-[15px] font-bold tracking-tight text-[var(--color-text)]">STUDIFY</span><span className="block text-[10px] font-medium tracking-[0.16em] text-[var(--color-text-muted)]">STUDENT OS</span></span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-4">
+            <Link to="/guide" className="flex h-10 items-center rounded-xl border border-[var(--color-border)] px-2.5 text-xs font-semibold text-[var(--color-text-muted)]">Guide</Link>
             <span className="hidden text-sm font-medium text-[var(--color-text-secondary)] sm:block">{title}</span>
             <Link to="/dashboard" aria-label="Back to modules" className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"><LayoutGrid size={16} /> <span className="hidden sm:inline">Modules</span></Link>
             <Link to="/profile" aria-label="Open profile" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-sm font-semibold text-[var(--color-primary)]">{student.name ? student.name[0] : "S"}</Link>

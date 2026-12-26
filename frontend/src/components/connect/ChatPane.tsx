@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Check, Mic, ClipboardCopy, CornerUpLeft, Download, FileText, Flag, Info, Paperclip, Pencil, Pin, Plus, Search, Send, Smile, Trash2, Video, X, BarChart3, Calendar } from "lucide-react";
+import { ArrowDown, ArrowLeft, Check, Mic, ClipboardCopy, CornerUpLeft, Download, FileText, Flag, Info, Paperclip, Pencil, Pin, Plus, Search, Send, Smile, Trash2, Video, X, BarChart3, Calendar, Phone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
 import { supabase } from "../../services/supabase";
@@ -36,6 +36,7 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
   const [plus, setPlus] = useState(false);
   const [poll, setPoll] = useState(false);
   const [info, setInfo] = useState(false);
+  const [callWindow, setCallWindow] = useState<Window | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -158,11 +159,14 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
   const pin = (m: Msg | null) => { setActive(null); void api.post(`${base}/pin/`, { message_id: m?.id ?? null }).then(load).catch(say); };
   const copy = (t: string) => { void navigator.clipboard?.writeText(t).then(() => toast("Copied")).catch(() => undefined); };
   const vote = (m: Msg, option: number) => void api.post(`${base}/polls/${m.id}/vote/`, { option }).then(load).catch(say);
-  function startCall() {
-    const url = `https://meet.jit.si/studify-${roomId()}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+  function startCall(voice: boolean) {
+    const url = `https://meet.jit.si/studify-${roomId()}${voice ? "#config.startAudioOnly=true&config.startWithVideoMuted=true" : ""}`;
+    const win = window.open(url, "_blank");
+    if (win) win.opener = null; // the call page must not control Studify
+    setCallWindow(win);
     void send({ text: url, kind: "call" });
   }
+  const endCall = () => { callWindow?.close(); setCallWindow(null); };
   const startEdit = (m: Msg) => { setActive(null); setReply(null); setEditing(m); setText(m.text); window.setTimeout(() => area.current?.focus(), 30); };
   const submitReport = () => { if (!reporting) return; void api.post(`${base}/messages/${reporting.id}/report/`, { reason: why }).then(() => { setReporting(null); toast("Reported. A moderator will review it."); }).catch(say); };
   const jump = (id: string) => { setFind(null); window.setTimeout(() => document.getElementById(`m-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); };
@@ -181,9 +185,11 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
           <span className="min-w-0"><span className="block truncate text-[15px] font-semibold text-[var(--color-text)]">{name}</span><span className="block truncate text-xs text-[var(--color-text-muted)]">{sub}</span></span>
         </button>
         <button type="button" title="Search in chat" aria-label="Search in chat" className="cg-icon-btn" onClick={() => setFind(find === null ? "" : null)}><Search size={17} /></button>
-        <button type="button" title="Start a free study call" aria-label="Start a study call" className="cg-icon-btn" onClick={startCall}><Video size={18} /></button>
+        <button type="button" title="Start a free study call" aria-label="Start a video call" className="cg-icon-btn" onClick={() => startCall(false)}><Video size={18} /></button>
+        <button type="button" title="Start a voice call" aria-label="Start a voice call" className="cg-icon-btn" onClick={() => startCall(true)}><Phone size={17} /></button>
         <button type="button" title="Details" aria-label="Chat details" className="cg-icon-btn max-sm:hidden" onClick={() => setInfo(true)}><Info size={18} /></button>
       </header>
+      {callWindow && <div role="status" className="flex items-center justify-between gap-2 bg-emerald-50 px-4 py-2 text-xs text-emerald-900"><span>Call opened in another tab</span><button type="button" onClick={endCall} className="rounded-full bg-red-600 px-4 py-1.5 font-semibold text-white">End call</button></div>}
       {find !== null && <div className="flex items-center gap-2 border-b border-white/50 bg-white/30 px-3 py-2"><Search size={15} className="opacity-60" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search messages" className="cg-f min-w-0 flex-1 rounded-full border px-3 py-1.5 text-sm" /><button type="button" aria-label="Close search" className="cg-icon-btn !h-8 !w-8" onClick={() => setFind(null)}><X size={15} /></button></div>}
       {pinned && <button type="button" onClick={() => jump(pinned.id)} className="flex items-center gap-2 border-b border-white/50 bg-amber-100/40 px-4 py-1.5 text-left text-xs backdrop-blur-md"><Pin size={13} className="shrink-0 text-amber-700" /><span className="min-w-0 flex-1 truncate"><strong className="text-amber-800">Pinned by {pinned.by}:</strong> {pinned.text}</span></button>}
 
@@ -217,7 +223,7 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
                     {m.kind === "call" && (
                       <a href={m.text} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${m.mine ? "bg-white/20" : "bg-[var(--color-primary)]/10"}`}>
                         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white"><Video size={18} /></span>
-                        <span><span className="block font-semibold">Study call</span><span className="text-xs opacity-75">{m.mine ? "You started a call · tap to rejoin" : `${m.sender_name} started a call · tap to join`}</span></span>
+                        <span><span className="block font-semibold">{m.text.includes("startAudioOnly") ? "Voice call" : "Video call"}</span><span className="text-xs opacity-75">{m.mine ? "You started a call · tap to rejoin" : `${m.sender_name} started a call · tap to join`}</span></span>
                       </a>)}
                     {m.kind === "voice" && m.file && <VoicePlayer url={`${base}/files/${m.file.id}/`} seconds={m.duration ?? 0} mine={m.mine} onError={say} />}
                     {m.file && m.kind !== "voice" && (
@@ -267,7 +273,7 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
           {plus && <div className="cg absolute bottom-12 left-10 z-30 w-52 rounded-2xl p-1.5 text-sm" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); pick.current?.click(); }}><Paperclip size={16} />Share a file / notes</button>
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); setPoll(true); }}><BarChart3 size={16} />Create a poll</button>
-            <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); startCall(); }}><Video size={16} />Start study call</button>
+            <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); startCall(false); }}><Video size={16} />Start video call</button>
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); setInfo(true); }}><Calendar size={16} />Plan a session</button>
           </div>}
           <button type="button" aria-label="Emoji" className="cg-icon-btn" onClick={(e) => { e.stopPropagation(); setEmoji(!emoji); setPlus(false); }}><Smile size={20} /></button>

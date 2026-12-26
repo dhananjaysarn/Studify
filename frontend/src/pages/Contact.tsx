@@ -98,10 +98,11 @@ export default function Contact() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Contact Form */}
-          <div className="studify-card rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8">
+          <div className="studify-card solid-panel rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8">
             <h2 className="text-xl font-bold text-[var(--color-text)]">
               Send us a message
             </h2>
+            <p className="mt-2 text-sm text-[var(--color-text)]">Email: <a className="font-semibold text-[var(--color-primary)] underline" href="mailto:dhananjaysarnaik12@gmail.com">dhananjaysarnaik12@gmail.com</a></p>
             <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Fill out the details below and we will follow up with you.
             </p>

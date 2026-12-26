@@ -1,6 +1,4 @@
 import AppChrome from "../components/AppChrome";
-import ExamStart from "../components/ExamStart";
-import FirstSteps from "../components/FirstSteps";
 import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, House, LogOut, Settings, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -40,13 +38,12 @@ export default function DashboardHome() {
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/profile" className="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] sm:block">{student.name || "Profile"}</Link>
+            <Link to="/guide" className="flex h-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-text-muted)] shadow-sm">Guide</Link>
             <Link to="/" aria-label="Home page" title="Home page" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><House size={17} /></Link>
             <button type="button" onClick={openSettings} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]" aria-label="Open settings" title="Settings"><Settings size={17} /></button>
             <button type="button" onClick={() => setLogoutModalOpen(true)} aria-label="Sign out" title="Sign out" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><LogOut size={17} /></button>
           </div>
         </header>
-        <div className="mt-6"><ExamStart /></div>
-        <div className="mx-auto mt-3 w-full max-w-2xl"><FirstSteps /></div>
 
         <section className="flex flex-1 flex-col justify-center py-6 text-center lg:py-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-primary)]">More in Studify</p>
@@ -56,13 +53,6 @@ export default function DashboardHome() {
             <CarouselStack items={modules} activePath="/dashboard" onSelect={navigate} />
           </div>
         </section>
-
-        <footer className="flex items-center justify-between border-t border-[var(--color-border)] pt-5 text-xs text-[var(--color-text-muted)]">
-          <span>One focused workspace for every study day.</span>
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={() => setLogoutModalOpen(true)} className="inline-flex items-center gap-1.5 font-medium text-[var(--color-text-secondary)] transition hover:text-[var(--color-danger)]"><LogOut size={14} /> Logout</button>
-          </div>
-        </footer>
       </div>
 
       <AppChrome />

@@ -2369,3 +2369,6 @@ main:focus { outline: none; }
 /* Install app button (outline style next to the filled Log in button). Theme variables keep it readable on the light home header and in dark mode. */
 .public-header-install { border: 1px solid var(--color-border); background: transparent; color: var(--color-text); letter-spacing: 0.02em; }
 .public-header-install:hover { background: var(--color-surface-soft); border-color: var(--color-primary); color: var(--color-primary-dark); }
+
+/* Panels that must not show the page behind them (contact card, date picker) */
+.solid-panel { background: var(--color-surface) !important; backdrop-filter: none !important; opacity: 1 !important; }

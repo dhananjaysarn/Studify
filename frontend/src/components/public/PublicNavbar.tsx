@@ -28,6 +28,7 @@ export default function PublicNavbar() {
     { label: "About", path: "/about" },
     { label: "Features", path: "/#features" },
     { label: "Reviews", path: "/reviews" },
+    { label: "Guide", path: "/guide" },
     { label: "Contact", path: "/contact" },
   ];
 
