@@ -26,22 +26,18 @@ export default function Contact() {
     {
       title: "General Support",
       desc: "Questions about your account, learning workspace, or study materials.",
-      email: "support@studify.app",
     },
     {
       title: "Partnerships & Colleges",
       desc: "Universities, student clubs, and educational institutions interested in Studify.",
-      email: "partners@studify.app",
     },
     {
       title: "Feedback & Suggestions",
       desc: "Ideas for new tools, AI mentor prompts, or workflow improvements.",
-      email: "feedback@studify.app",
     },
     {
       title: "Technical Issues",
       desc: "Bug reports, accessibility issues, or authentication trouble.",
-      email: "bugs@studify.app",
     },
   ];
 
@@ -110,7 +106,6 @@ export default function Contact() {
             <h2 className="text-xl font-bold text-[var(--color-text)]">
               Send us a message
             </h2>
-            <p className="mt-2 text-sm text-[var(--color-text)]">Email: <a className="font-semibold text-[var(--color-primary)] underline" href="mailto:dhananjaysarnaik12@gmail.com">dhananjaysarnaik12@gmail.com</a></p>
             <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Fill out the details below and we will follow up with you.
             </p>
@@ -249,25 +244,13 @@ export default function Contact() {
             <h2 className="text-xl font-bold text-[var(--color-text)]">
               Direct Contact Channels
             </h2>
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
-              {categories.map((cat) => (
-                <div
-                  key={cat.title}
-                  className="studify-card rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-                >
-                  <h3 className="text-sm font-bold text-[var(--color-text)]">
-                    {cat.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    {cat.desc}
-                  </p>
-                  <div className="mt-3">
-                    <span className="font-mono text-xs text-[var(--color-primary)]">
-                      {cat.email}
-                    </span>
-                  </div>
-                </div>
-              ))}
+            <div className="studify-card solid-panel rounded-2xl border border-[var(--color-border)] p-5">
+              <a className="break-all text-sm font-semibold text-[var(--color-primary)] underline" href="mailto:dhananjaysarnaik12@gmail.com">dhananjaysarnaik12@gmail.com</a>
+              <ul className="mt-3 space-y-2">
+                {categories.map((cat) => (
+                  <li key={cat.title} className="text-xs text-[var(--color-text-secondary)]"><strong className="text-[var(--color-text)]">{cat.title}:</strong> {cat.desc}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

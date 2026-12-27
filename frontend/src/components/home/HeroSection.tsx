@@ -1,5 +1,6 @@
-import { ArrowRight, BookCheck, BrainCircuit, Sparkles, Target } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import HeroPreview from "./HeroPreview";
 import { WordsPullUp } from "../ui/words-pull-up";
 
 export default function HeroSection() {
@@ -63,97 +64,7 @@ export default function HeroSection() {
 
         {/* Right Hero Preview Visualization (Interactive Real UI Preview) */}
         <div className="relative">
-          <div className="studify-card relative rounded-[28px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] pb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
-                  Student Workspace
-                </span>
-                <h2 className="text-base font-bold text-[var(--color-text)]">
-                  Today's Priorities
-                </h2>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-success-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--color-success)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)] animate-pulse" />
-                Semester 5 On Track
-              </span>
-            </div>
-
-            {/* Main Card Item */}
-            <div className="mt-5 space-y-4">
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-soft)] p-4.5 transition hover:border-[var(--color-primary)]">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-                      Next Exam Focus
-                    </span>
-                    <p className="text-sm font-bold text-[var(--color-text)]">
-                      Database Systems & SQL Normalization
-                    </p>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      Mid-term Revision · Chapter 5 Notes Attached
-                    </p>
-                  </div>
-                  <span className="rounded-lg bg-[var(--color-primary-soft)] p-2 text-[var(--color-primary)]">
-                    <BookCheck size={18} />
-                  </span>
-                </div>
-                <div className="mt-3.5">
-                  <div className="flex justify-between text-[11px] font-medium text-[var(--color-text-secondary)] mb-1">
-                    <span>Preparation Mastery</span>
-                    <span className="font-semibold text-[var(--color-text)]">84%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-border)]">
-                    <div className="h-full w-[84%] rounded-full bg-[var(--color-primary)]" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Two Subcards */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-soft)] p-3.5">
-                  <div className="flex items-center justify-between text-indigo-500">
-                    <BrainCircuit size={17} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-success)]">
-                      Active
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs font-semibold text-[var(--color-text)]">
-                    AI Brain Study Plan
-                  </p>
-                  <p className="text-[11px] text-[var(--color-text-secondary)]">
-                    Day 2: Deadlocks & BCNF
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-soft)] p-3.5">
-                  <div className="flex items-center justify-between text-[var(--color-primary)]">
-                    <Target size={17} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)]">
-                      Match
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs font-semibold text-[var(--color-text)]">
-                    Target: Full-Stack Dev
-                  </p>
-                  <p className="text-[11px] text-[var(--color-text-secondary)]">
-                    Skill Gap: Docker (32%)
-                  </p>
-                </div>
-              </div>
-
-              {/* Micro Quick Action Preview */}
-              <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs">
-                <span className="text-[var(--color-text-secondary)]">
-                  Upcoming: OS Lab Submission
-                </span>
-                <span className="font-medium text-[var(--color-primary)]">
-                  Due Tomorrow
-                </span>
-              </div>
-            </div>
-          </div>
+          <HeroPreview />
         </div>
       </div>
     </div>
