@@ -1,30 +1,34 @@
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { CE_QUESTIONS } from "../data/ceInterview";
+import { COURSES, guessCourse } from "../data/courseInterview";
 import { runAiTask } from "../services/aiTools";
 import { useStudyProfile } from "../store/studyProfile";
 
 const LEVELS = ["Easy", "Medium", "Hard"];
 const TONES = ["Friendly", "Professional", "Strict"];
-const SECTORS = ["IT services", "Product company", "Government / PSU", "Startup"];
+const SECTORS = ["Private company", "Government / PSU", "Startup", "IT", "Manufacturing", "Healthcare / Pharma", "Banking / Finance", "Education"];
 const field = "mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-sm";
 
 export default function InterviewPractice() {
   const { career, student } = useAppContext();
   const { profile } = useStudyProfile();
-  const [opt, setOpt] = useState({ topic: "Programming", level: "Easy", tone: "Professional", sector: "IT services" });
+  const [opt, setOpt] = useState(() => {
+    const course = guessCourse(student.course || "");
+    return { course, topic: Object.keys(COURSES[course].fields)[0], level: "Easy", tone: "Professional", sector: "Private company" };
+  });
+  const fields = COURSES[opt.course].fields;
   const [list, setList] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
-  const start = () => { setList(CE_QUESTIONS[opt.topic][LEVELS.indexOf(opt.level)]); setAt(0); setNote(""); };
+  const start = () => { setList(fields[opt.topic][LEVELS.indexOf(opt.level)]); setAt(0); setNote(""); };
 
   async function more() {
     setBusy(true); setNote("");
     try {
-      const role = career.role || student.targetRole || "software engineer";
-      const r = await runAiTask<{ answer?: string; bullets?: string[] }>("assist", { text: `You are a ${opt.tone.toLowerCase()} interviewer at a ${opt.sector}. Give 5 ${opt.level.toLowerCase()} Computer Engineering interview questions on ${opt.topic} for a ${role}. Put only the questions in "bullets". No answers, no tips.` }, profile, { page: "career", page_data: {}, history: [], format: "short" });
+      const role = career.role || student.targetRole || "fresher";
+      const r = await runAiTask<{ answer?: string; bullets?: string[] }>("assist", { text: `You are a ${opt.tone.toLowerCase()} interviewer at a ${opt.sector}. Give 5 ${opt.level.toLowerCase()} interview questions for a ${opt.course} student on ${opt.topic} for a ${role}. Put only the questions in "bullets". No answers, no tips.` }, profile, { page: "career", page_data: {}, history: [], format: "short" });
       const found = (r.bullets?.length ? r.bullets : (r.answer ?? "").split("\n")).map((x) => x.replace(/^\s*[\d.)*-]+\s*/, "").trim()).filter((x) => x.includes("?") || x.length > 25);
       if (found.length) { setList(found); setAt(0); } else setNote("The AI sent no questions. Try again.");
     } catch (e) { setNote(e instanceof Error ? e.message : "The AI is busy. Try again."); }
@@ -41,9 +45,14 @@ export default function InterviewPractice() {
 
   return (
     <section aria-label="Interview practice" className="studify-card space-y-4 p-5">
-      <h2 className="text-lg font-semibold">Interview practice · Computer Engineering</h2>
+      <h2 className="text-lg font-semibold">Interview practice</h2>
       <div className="grid grid-cols-2 gap-2">
-        {select("topic", "Field", Object.keys(CE_QUESTIONS))}
+        <label className="col-span-2 text-xs font-semibold">Course
+          <select aria-label="Course" className={field} value={opt.course} onChange={(e) => { setOpt({ ...opt, course: e.target.value, topic: Object.keys(COURSES[e.target.value].fields)[0] }); setList([]); }}>
+            {Object.keys(COURSES).map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        {select("topic", "Field", Object.keys(fields))}
         {select("level", "Difficulty", LEVELS)}
         {select("tone", "Tone", TONES)}
         {select("sector", "Sector", SECTORS)}

@@ -349,6 +349,10 @@ def test_build_files_and_hackathons(page, tmp_path):
 def test_career_interview_practice(page):
     login(page)
     page.goto(SITE + "/career?tab=interview")
+    page.select_option("select[aria-label='Course']", "Pharmacy (D.Pharm / B.Pharm)")
+    page.click("button:has-text('Start interview')")
+    expect(page.get_by_text("What is pharmacology?")).to_be_visible()
+    page.select_option("select[aria-label='Course']", "Computer / IT / BCA / MCA")
     page.select_option("select[aria-label='Field']", "DBMS")
     page.select_option("select[aria-label='Difficulty']", "Medium")
     page.click("button:has-text('Start interview')")

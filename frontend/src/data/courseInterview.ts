@@ -1,0 +1,57 @@
+import { CE_QUESTIONS } from "./ceInterview";
+
+/** Course -> field -> [easy, medium, hard]. Each level is one string with questions split by "|". */
+const one = (field: string, easy: string, medium: string, hard: string) => ({ [field]: [easy, medium, hard].map((l) => l.split("|")) });
+
+export const COURSES: Record<string, { match: RegExp; fields: Record<string, string[][]> }> = {
+  "Computer / IT / BCA / MCA": { match: /comput|software|\bit\b|information tech|bca|mca/i, fields: CE_QUESTIONS },
+  "Pharmacy (D.Pharm / B.Pharm)": { match: /pharm/i, fields: one("Pharmacy core",
+    "What is pharmacology?|What is the difference between a generic and a branded medicine?|What are the common dosage forms?",
+    "Explain first-pass metabolism.|What is GMP and why does it matter?|How should you read and check a prescription?",
+    "Explain bioavailability and bioequivalence.|How would you handle a suspected adverse drug reaction?|What are the stages of a clinical trial?") },
+  Mechanical: { match: /mechanical|production/i, fields: one("Mechanical core",
+    "What is the difference between stress and strain?|State the first law of thermodynamics.|What is a bearing?",
+    "Compare two-stroke and four-stroke engines.|What is heat treatment?|Explain the stress-strain curve.",
+    "How would you find why a machine part failed?|Explain CNC programming basics.|What is fatigue failure and how do you reduce it?") },
+  Civil: { match: /civil|construction/i, fields: one("Civil core",
+    "What are the ingredients of concrete?|What is a foundation?|What is the difference between a beam and a column?",
+    "What is curing and why is it needed?|Explain the slump test.|What is bar bending schedule?",
+    "How do you choose a foundation type?|What causes cracks in concrete and how do you prevent them?|How do you control quality on site?") },
+  Electrical: { match: /electrical/i, fields: one("Electrical core",
+    "State Ohm's law.|What is the difference between AC and DC?|What does a fuse do?",
+    "How does a transformer work?|What is power factor?|Compare an MCB and an ELCB.",
+    "How does an induction motor start?|How would you find a fault in a three-phase supply?|Explain power system protection.") },
+  "Electronics & Telecom": { match: /electronic|telecom|e&tc|entc/i, fields: one("Electronics core",
+    "What is a diode?|What is the difference between analog and digital signals?|What is a resistor's colour code?",
+    "How does a transistor work as a switch?|What is modulation?|Compare a microprocessor and a microcontroller.",
+    "Explain I2C and SPI.|How would you debug a circuit that gives no output?|What is sampling and the Nyquist rule?") },
+  "Chemical / Automobile": { match: /chemical|automobile|auto/i, fields: {
+    ...one("Chemical core", "What is a unit operation?|What is distillation?|What is a catalyst?", "Explain mass and energy balance.|What is a heat exchanger?|What are common safety rules in a plant?", "How would you handle a chemical spill?|Explain process control with an example.|What is a HAZOP study?"),
+    ...one("Automobile core", "What are the main parts of an engine?|What does a clutch do?|What is a differential?", "Explain how ABS works.|Compare petrol and diesel engines.|What is the cooling system for?", "How would you diagnose engine overheating?|How does an electric vehicle powertrain work?|What is vehicle emission control?") } },
+  "Commerce (B.Com / M.Com)": { match: /commerce|b\.?com|account/i, fields: one("Accounts and finance",
+    "What is a balance sheet?|What is the difference between debit and credit?|What is GST?",
+    "Explain the golden rules of accounting.|What is a cash flow statement?|What is depreciation?",
+    "How do you analyse a company using ratios?|How would you find a mismatch in accounts?|Explain working capital management.") },
+  "Management (BBA / MBA)": { match: /bba|mba|management|business/i, fields: one("Management core",
+    "What is marketing?|What are the functions of management?|What is a SWOT analysis?",
+    "Explain the 4 Ps of marketing.|How do you motivate a team?|What is supply chain management?",
+    "How would you launch a new product?|How do you handle a conflict between two teams?|How would you improve falling sales?") },
+  "Science (B.Sc / M.Sc)": { match: /b\.?sc|m\.?sc|science|physics|chemistry|biology|math/i, fields: one("Science core",
+    "What is the scientific method?|Why did you choose your subject?|How do you record an experiment?",
+    "What is a control in an experiment?|How do you reduce errors in readings?|Explain one lab instrument you have used.",
+    "How would you design a study to test an idea?|How do you handle results that do not match theory?|Explain a recent development in your field.") },
+  Nursing: { match: /nurs|gnm/i, fields: one("Nursing core",
+    "What are vital signs?|Why is hand hygiene important?|What is the normal body temperature?",
+    "What are the rights of medicine administration?|How do you prevent bed sores?|How do you care for an IV line?",
+    "What would you do if a patient has a cardiac arrest?|How do you handle an angry relative?|How do you prioritise several patients?") },
+  "Arts (BA / MA)": { match: /\bba\b|\bma\b|arts|english|history|economics/i, fields: one("Communication and general",
+    "Why did you choose your subject?|How do you stay updated with news?|What are your strengths?",
+    "How do you explain a hard idea simply?|Describe a piece of writing or research you did.|How do you manage a deadline?",
+    "How would you handle public criticism of your work?|How does your subject help an employer?|Present two sides of a current issue fairly.") },
+  "HR round (all courses)": { match: /$^/, fields: one("HR round",
+    "Tell me about yourself.|Why should we hire you?|What are your strengths and weaknesses?",
+    "Describe a problem you solved in a team.|Where do you see yourself in five years?|Why do you want to work here?",
+    "Tell me about a failure and what you changed.|How do you handle pressure?|What salary do you expect and why?") },
+};
+
+export const guessCourse = (course: string) => Object.keys(COURSES).find((k) => COURSES[k].match.test(course)) ?? Object.keys(COURSES)[0];
