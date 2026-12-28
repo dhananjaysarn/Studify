@@ -101,7 +101,7 @@ export default function PublicNavbar() {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <InstallAppButton />
           {isAuthenticated ? (
-            <Link
+            window.location.pathname !== "/" && <Link
               to="/dashboard"
               className="public-header-account whitespace-nowrap rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)] sm:px-4 sm:py-2 sm:text-sm"
             >

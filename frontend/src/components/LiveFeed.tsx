@@ -100,23 +100,27 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-4 py-3 text-xs">
         <span className="flex items-center gap-2 font-semibold"><span className="relative flex h-2.5 w-2.5"><span className={`absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 ${loading ? "animate-ping" : ""}`} /><span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${error && !items.length ? "bg-rose-500" : "bg-emerald-500"}`} /></span>{loading ? "Updating…" : "Live"}</span>
         <span className="opacity-70">{at ? `Updated ${ago(at, now)}` : "Waiting for first update"}{auto ? " · refreshes every 5 min" : " · auto-refresh off"}</span>
-        <span className="opacity-60">{onlySaved ? "Your saved items" : feed.hint}</span>
         <div className="ml-auto flex items-center gap-2">
           <label className="flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="accent-[var(--color-primary)]" />Auto-refresh</label>
           <button onClick={() => void refresh()} disabled={loading} className="flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-medium hover:border-[var(--color-primary)] disabled:opacity-50"><RefreshCw size={13} className={loading ? "animate-spin" : ""} />Refresh now</button>
         </div>
       </div>
 
-      <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto]">
+      <div className="space-y-2">
         <label className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3">
           <Search size={15} className="opacity-60" />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={feed.placeholder ?? "Search"} aria-label="Search this feed" className="w-full bg-transparent py-2 text-sm outline-none" />
           {text && <button aria-label="Clear search" onClick={() => setText("")}><X size={14} /></button>}
         </label>
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-[var(--color-primary)]">Filters</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
         {feed.topics && <ThemedSelect aria-label={feed.topicLabel ?? "Topic"} value={topic} onChange={(e) => setTopic(e.target.value)} className={field}>{feed.topics.map((o) => <option key={o.value} value={o.value}>{feed.topicLabel}: {o.label}</option>)}</ThemedSelect>}
         {feed.dated !== false && <ThemedSelect aria-label="Posted" value={win} onChange={(e) => setWin(Number(e.target.value))} className={field}>{WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ThemedSelect>}
         {sources.length > 1 && <ThemedSelect aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)} className={field}><option value="">All sources</option>{sources.map((s) => <option key={s}>{s}</option>)}</ThemedSelect>}
         <ThemedSelect aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className={field}>{feed.personal && <option value="match">Best match for me</option>}{feed.dated !== false && <option value="new">Newest first</option>}<option value="top">Most popular</option><option value="az">A to Z</option></ThemedSelect>
+          </div>
+        </details>
       </div>
 
       {newIds.size > 0 && !onlySaved && <p className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-medium text-emerald-900" role="status">{newIds.size} new {newIds.size === 1 ? "item" : "items"} arrived in the latest update. They are marked NEW.</p>}
@@ -139,7 +143,7 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
           return (
             <article key={i.id} className={`flex flex-col rounded-2xl border bg-[var(--color-surface)] p-4 transition hover:shadow-md ${newIds.has(i.id) ? "border-emerald-500" : "border-[var(--color-border)]"}`}>
               <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 text-sm font-semibold leading-snug"><a href={i.url} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-primary)] hover:underline">{i.title}</a></h3>
+                <h3 className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug"><a href={i.url} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-primary)] hover:underline">{i.title}</a></h3>
                 <button aria-label={isSaved ? "Remove from saved" : "Save"} aria-pressed={isSaved} onClick={() => toggleSave(i)} className="shrink-0">{isSaved ? <BookmarkCheck size={17} className="text-[var(--color-primary)]" /> : <Bookmark size={17} className="opacity-50" />}</button>
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
@@ -150,9 +154,8 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
                 {i.date && <span className="font-normal opacity-60">{i.fresh === "new" ? "Posted " : ""}{ago(i.date, now)}</span>}
               </div>
               {i.subtitle && <p className="mt-2 text-xs font-medium opacity-80">{i.subtitle}</p>}
-              {i.summary && <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed opacity-75">{i.summary}</p>}
+              {i.summary && <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed opacity-75">{i.summary}</p>}
               {i.matched && i.matched.length > 0 && <p className="mt-2 text-[11px] font-medium text-emerald-700">Matches your skills: {i.matched.join(", ")}</p>}
-              {i.tags && i.tags.length > 0 && <p className="mt-2 text-[11px] opacity-60">{i.tags.join(" · ")}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <a href={i.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-medium hover:border-[var(--color-primary)]">Open <ExternalLink size={12} /></a>
                 {i.action && <a href={i.action.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-medium hover:border-[var(--color-primary)]">{i.action.label}</a>}
@@ -165,7 +168,6 @@ export default function LiveFeed({ feeds, initialFeed }: { feeds: FeedDef[]; ini
         })}
       </div>
       {shown.length > limit && <div className="text-center"><button onClick={() => setLimit(limit + 12)} className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium hover:border-[var(--color-primary)]">Show more ({shown.length - limit} left)</button></div>}
-      <p className="text-xs opacity-60">Live data comes straight from free public sources ({feed.sourceName} and others). No account, key or payment needed. Always confirm deadlines and eligibility on the original site.</p>
     </div>
   );
 }

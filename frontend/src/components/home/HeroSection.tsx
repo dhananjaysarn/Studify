@@ -1,9 +1,11 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAppContext } from "../../context/AppContext";
 import HeroPreview from "./HeroPreview";
 import { WordsPullUp } from "../ui/words-pull-up";
 
 export default function HeroSection() {
+  const { isAuthenticated } = useAppContext();
   return (
   <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <div className="home-hero relative overflow-hidden rounded-[32px] border border-[var(--color-border)] bg-[rgba(92,53,29,0.28)] px-6 py-12 shadow-[var(--shadow-card)] sm:px-10 lg:px-16 lg:py-18">
@@ -30,10 +32,10 @@ export default function HeroSection() {
           {/* CTAs */}
           <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
             <Link
-              to="/register"
+              to={isAuthenticated ? "/dashboard" : "/register"}
               className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[var(--color-primary)] px-6 py-3.5 text-sm font-semibold text-[var(--color-surface)] shadow-md transition hover:bg-[var(--color-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             >
-              Get Started Free
+              {isAuthenticated ? "Go to Workspace" : "Get started with us"}
               <ArrowRight size={16} />
             </Link>
 

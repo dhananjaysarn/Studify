@@ -1,6 +1,4 @@
 import OfficialSources from "../components/OfficialSources";
-import { Sparkles } from "lucide-react";
-import { HeroCarousel } from "../components/ui/hero-carousel";
 import DiscoverBrowse from "./discover/DiscoverBrowse";
 import DiscoverDetails from "./discover/DiscoverDetails";
 import DiscoverTracker from "./discover/DiscoverTracker";
@@ -8,63 +6,22 @@ import { useDiscoverPage } from "./discover/useDiscoverPage";
 
 export default function Discover() {
   const pg = useDiscoverPage();
-  const { opportunities, student, career, trackerView, setTrackerView, featuredCarouselItems } = pg;
+  const { opportunities, trackerView, setTrackerView } = pg;
   return (
-    <div className="space-y-8">
-      <OfficialSources group="scholarships" />
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--color-primary)]" data-letters>
-            Discover
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--color-text)] sm:text-4xl">Opportunities that fit your journey</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--color-text-secondary)]">
-            Explore scholarships, hackathons, competitions, courses, internships, jobs, and certifications matched to your profile as a {student.level} student targeting {career.role}.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setTrackerView(!trackerView)}
-            className={`text-xs font-medium transition ${trackerView ? "text-[var(--color-primary)]" : "text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]"}`}
-          >
-            {trackerView ? "Browse Opportunities" : "Application Tracker"}
-          </button>
-        </div>
+    <div className="space-y-5">
+      <section className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold text-[var(--color-text)]">My opportunities</h1>
+        <button onClick={() => setTrackerView(!trackerView)} className="rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-medium">{trackerView ? "Browse" : "Application tracker"}</button>
       </section>
-
-      <section className="mt-4">
-        <div className="mb-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">TOP MATCHES THIS WEEK</p>
-          <h2 className="mt-0.5 text-lg font-semibold text-[var(--color-text)]">Your highest-fit opportunities</h2>
+      {trackerView ? <DiscoverTracker pg={pg} /> : opportunities.length ? <DiscoverBrowse pg={pg} /> : (
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center">
+          <p className="text-sm font-semibold">No saved opportunities yet.</p>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Open live jobs, internships and hackathons, then bookmark the ones you like.</p>
+          <a href="/discover" className="mt-3 inline-block rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white">See live openings</a>
         </div>
-        <div className="h-[48rem] w-full">
-          <HeroCarousel items={featuredCarouselItems} brand="STUDIFY" />
-        </div>
-      </section>
-
-      <div className="p-4 border-b border-[var(--color-border-soft)]">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-6 w-6 items-center justify-center text-white">
-              <Sparkles size={16} />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-[var(--color-primary)]">Personalized for Target Role: {career.role}</p>
-              <p className="text-xs text-[var(--color-primary)]">Prioritizing React & Python internships, full-stack courses, and SIH hackathons.</p>
-            </div>
-          </div>
-          <span className="text-xs font-medium text-[var(--color-text-secondary)]">{opportunities.length} total opportunities in database</span>
-        </div>
-      </div>
-
-      {!trackerView ? <DiscoverBrowse pg={pg} /> : <DiscoverTracker pg={pg} />}
-
-      <div className="p-4 border-t border-[var(--color-border-soft)] mt-8">
-        <p className="text-xs leading-5 text-amber-800">
-          <strong>Official Verification Advisory:</strong> Studify provides intelligent match estimates based on your student profile and academic criteria. We do not process direct applications or issue binding
-          eligibility guarantees. Always verify formal dates, prerequisites, and institutional guidelines on the official provider website before applying.
-        </p>
-      </div>
+      )}
+      {!trackerView && <OfficialSources group="scholarships" />}
+      <p className="text-xs text-[var(--color-text-secondary)]">Confirm dates and eligibility on the official website before applying.</p>
 
       <DiscoverDetails pg={pg} />
     </div>

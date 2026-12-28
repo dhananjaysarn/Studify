@@ -349,19 +349,12 @@ def test_build_files_and_hackathons(page, tmp_path):
 def test_career_interview_practice(page):
     login(page)
     page.goto(SITE + "/career?tab=interview")
-    expect(page.get_by_text("questions practised")).to_be_visible()
-    first = page.get_by_role("heading", level=2).first.inner_text()
-    page.click("button:has-text('what a good answer includes')")
-    expect(page.get_by_text("Structure:").or_(page.locator("p.rounded-lg").first)).to_be_visible()
-    feedback = page.get_by_role("button", name="Get AI feedback")
-    expect(feedback).to_be_disabled()  # needs a real answer first
-    page.fill("textarea[aria-label='Your answer']", "I would start by explaining the main idea and then give one real example from my project.")
-    expect(feedback).to_be_enabled()
-    page.click("button:has-text('I practised this')")
-    expect(page.get_by_text("1 of ")).to_be_visible()
-    assert page.get_by_role("heading", level=2).first.inner_text() != first  # moved to the next question
-    page.reload()
-    expect(page.get_by_text("1 of ")).to_be_visible()  # progress is remembered
+    page.select_option("select[aria-label='Field']", "DBMS")
+    page.select_option("select[aria-label='Difficulty']", "Medium")
+    page.click("button:has-text('Start interview')")
+    expect(page.get_by_text("Explain 1NF, 2NF and 3NF.")).to_be_visible()
+    page.click("button:has-text('Next question')")
+    expect(page.get_by_text("What are the types of SQL joins?")).to_be_visible()
 
 
 # ---------------------------------------------------------------- security + accessibility
@@ -494,3 +487,12 @@ def test_every_route_loads_cleanly_on_desktop_and_phone(page):
             if extra > 1:
                 problems.append(f"{path} at {size['width']}px scrolls sideways by {extra}px")
     assert problems == [], "\n".join(problems)
+
+
+def test_guide_opens_and_links_work(page):
+    login(page)
+    page.goto(SITE + "/guide")
+    expect(page.get_by_role("heading", name="How to use Studify")).to_be_visible()
+    page.click("summary:has-text('Learn: study and exams')")
+    page.click("details[open]:has-text('Learn: study and exams') a:has-text('Open')")
+    expect(page).to_have_url(re.compile(r"/learn"))

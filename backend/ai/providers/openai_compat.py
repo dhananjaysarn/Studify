@@ -111,7 +111,7 @@ def max_tokens() -> int:
 # (<PREFIX>_API_KEY, optional <PREFIX>_API_URL / <PREFIX>_MODEL), so adding a backup is one environment variable.
 KNOWN = (
     ("NVIDIA", "nvidia", "https://integrate.api.nvidia.com/v1/chat/completions", "meta/llama-3.3-70b-instruct"),
-    ("GROQ", "groq", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"),
+    ("GROQ", "groq", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
     ("CEREBRAS", "cerebras", "https://api.cerebras.ai/v1/chat/completions", "llama-3.3-70b"),
     ("OPENROUTER", "openrouter", "https://openrouter.ai/api/v1/chat/completions", "openrouter/free"),
 )
@@ -139,7 +139,7 @@ def compat_from_env():
     url, key = os.getenv("AI_COMPAT_URL", "").strip(), os.getenv("AI_COMPAT_KEY", "").strip()
     if url and key:
         return OpenAICompatProvider(
-            "compat", endpoint(url), key, (compat_model := os.getenv("AI_COMPAT_MODEL", "llama-3.3-70b-versatile").strip()), timeout=compat_timeout(),
+            "compat", endpoint(url), key, (compat_model := os.getenv("AI_COMPAT_MODEL", "openai/gpt-oss-120b").strip()), timeout=compat_timeout(),
             vision_model=os.getenv("AI_COMPAT_VISION_MODEL", "").strip() or compat_model, max_tokens=max_tokens(),
         )
     return None

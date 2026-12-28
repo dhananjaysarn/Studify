@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { api } from "../services/api";
 import { useAppContext } from "../context/AppContext";
 import { runAiTask } from "../services/aiTools";
 import { useStudyProfile } from "../store/studyProfile";
@@ -22,6 +23,13 @@ export default function ResumeBuilder() {
   const [show, setShow] = useState({ skills: true, projects: true, certs: true, links: true });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  useEffect(() => {
+    api.get<{ data: { resume?: Record<string, string> } }>("/toolkit/profile/").then((r) => { const saved = r?.data?.resume; if (saved) setF((x) => ({ ...x, ...saved })); }).catch(() => undefined);
+  }, []);
+  async function save() {
+    try { await api.put("/toolkit/profile/", { resume: f }); setMsg("Saved to your account."); }
+    catch { setMsg("Could not save. Check your connection and try again."); }
+  }
   const links = useMemo(() => [student.github && ["GitHub", student.github], student.linkedin && ["LinkedIn", student.linkedin], student.portfolio && ["Portfolio", student.portfolio],
     ...Object.entries(profile.links).filter(([k]) => !["github", "linkedin"].includes(k)).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v])].filter(Boolean) as [string, string][], [student, profile.links]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -38,7 +46,7 @@ export default function ResumeBuilder() {
     setBusy(false);
   }
 
-  function printResume() {
+  function resumeHtml() {
     const li = (a: string[]) => a.map((x) => `<li>${esc(x)}</li>`).join("");
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(f.name)} - Resume</title><style>
       body{font:11pt/1.45 Calibri,Arial,sans-serif;color:#111;margin:0;padding:28px 36px}h1{font-size:22pt;margin:0}h2{font-size:11pt;letter-spacing:.08em;text-transform:uppercase;border-bottom:1.5px solid #333;padding-bottom:2px;margin:16px 0 6px}
@@ -53,9 +61,22 @@ export default function ResumeBuilder() {
       ${show.certs && certifications.filter((c) => c.status === "Completed").length ? `<h2>Certifications</h2><ul>${li(certifications.filter((c) => c.status === "Completed").map((c) => `${c.name}${c.issuer ? `, ${c.issuer}` : ""}${c.date ? ` (${c.date.slice(0, 4)})` : ""}`))}</ul>` : ""}
       ${f.achievements.trim() ? `<h2>Achievements</h2><ul>${li(f.achievements.split("\n").map((x) => x.trim()).filter(Boolean))}</ul>` : ""}
       </body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) return setMsg("Allow pop-ups to open the printable resume.");
-    w.document.open(); w.document.write(html); w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+    return html;
+  }
+
+  function printResume() {
+    const frame = document.createElement("iframe"); // a hidden frame works where pop-ups are blocked
+    frame.style.cssText = "position:fixed;width:0;height:0;border:0";
+    frame.onload = () => { frame.contentWindow?.focus(); frame.contentWindow?.print(); window.setTimeout(() => frame.remove(), 60000); };
+    frame.srcdoc = resumeHtml();
+    document.body.appendChild(frame);
+  }
+
+  function downloadWord() {
+    const url = URL.createObjectURL(new Blob(["\ufeff", resumeHtml()], { type: "application/msword" }));
+    Object.assign(document.createElement("a"), { href: url, download: `${(f.name || "resume").replace(/[^\w-]+/g, "_")}_resume.doc` }).click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMsg("Word file downloaded.");
   }
 
   return (
@@ -74,8 +95,10 @@ export default function ResumeBuilder() {
       <p className="text-xs">{skillNames.length} skills · {projects.length} projects · {certifications.filter((c) => c.status === "Completed").length} certificates will be included.{missing.length > 0 && <span className="text-amber-600"> Missing: {missing.join(", ")}.</span>}</p>
       <div className="flex flex-wrap gap-2">
         <button disabled={busy} onClick={improve} className="rounded-lg border px-4 py-2 text-sm">{busy ? "Writing…" : "Improve my summary with AI"}</button>
-        <button disabled={!f.name} onClick={printResume} className="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm text-white">Download as PDF</button></div>
-      {msg && <p role="alert" className="text-xs text-red-500">{msg}</p>}
+        <button disabled={!f.name} onClick={printResume} className="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm text-white">Download as PDF</button>
+        <button disabled={!f.name} onClick={downloadWord} className="rounded-lg border px-4 py-2 text-sm">Download Word file</button>
+        <button onClick={save} className="rounded-lg border px-4 py-2 text-sm">Save resume</button></div>
+      {msg && <p role="alert" className="text-xs font-semibold">{msg}</p>}
     </section>
   );
 }

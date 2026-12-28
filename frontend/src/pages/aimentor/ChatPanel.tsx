@@ -2,11 +2,24 @@ import { FileQuestion, GraduationCap, Layers, Loader2, Save, Send, Sparkles } fr
 import AnswerStyle from "../../components/AnswerStyle";
 import Card from "../../components/Card";
 import { Button } from "../../components/ui";
+import { useAppContext } from "../../context/AppContext";
+import { useAcademicData } from "../../hooks/useAcademicData";
 import { prompts } from "./useAIMentorPage";
 import { type AIMentorPage } from "./useAIMentorPage";
 
 export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
   const { aiMessages, student, message, setMessage, typing, bottomRef, send, handleAction } = pg;
+  const { skills } = useAppContext();
+  const { exams, subjects } = useAcademicData();
+  const exam = exams.filter((e) => e.date && new Date(e.date).getTime() > Date.now() - 864e5).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const gap = [...skills].filter((s) => s.progress < s.target).sort((a, b) => a.progress - b.progress)[0];
+  const mine = [
+    exam && `Help me prepare for my ${exam.subject} exam on ${exam.date.slice(0, 10)}`,
+    subjects[0] && `Give me important questions for ${subjects[0].name}`,
+    gap && `How can I improve my ${gap.name} skill from ${gap.progress}%?`,
+    student.targetRole && `What should I learn this week to become a ${student.targetRole}?`,
+  ].filter(Boolean) as string[];
+  const suggestions = mine.length ? mine : prompts;
   return (
     <Card className="flex h-[680px] flex-col overflow-hidden">
       <div className="border-b border-indigo-100 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/60 px-5 py-3.5">
@@ -34,10 +47,10 @@ export default function ChatPanel({ pg }: { pg: AIMentorPage }) {
               <Sparkles size={24} />
             </div>
             <h2 className="mt-4 text-xl font-semibold text-[var(--color-text)]">What do you want to learn today?</h2>
-            <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">I can solve your doubts with analogies, generate revision notes, create quizzes, or prepare you for your upcoming OS exam.</p>
+            <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">I can solve your doubts with analogies, generate revision notes, create quizzes, or prepare you for exams.</p>
             <div className="mt-5 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Try these questions</p>
-              {prompts.map((p) => (
+              {suggestions.map((p) => (
                 <button
                   key={p}
                   type="button"

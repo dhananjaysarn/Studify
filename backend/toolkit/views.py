@@ -46,7 +46,7 @@ from rest_framework.views import APIView
 
 from .models import LearnerProfile
 
-ALLOWED_KEYS = {"learner", "schedule", "links", "cgpa", "dues"}
+ALLOWED_KEYS = {"learner", "schedule", "links", "cgpa", "dues", "resume"}
 MAX_BYTES = 20_000
 
 

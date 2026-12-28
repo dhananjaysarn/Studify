@@ -1,66 +1,67 @@
-import { Lightbulb, Mic, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { resolveRole } from "../data/careerGuidance";
-import { nextQuestion, questionsFor } from "../data/interviewQuestions";
+import { CE_QUESTIONS } from "../data/ceInterview";
+import { runAiTask } from "../services/aiTools";
+import { useStudyProfile } from "../store/studyProfile";
 
-const KEY = "studify_interview_done";
-const read = (): string[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
+const LEVELS = ["Easy", "Medium", "Hard"];
+const TONES = ["Friendly", "Professional", "Strict"];
+const SECTORS = ["IT services", "Product company", "Government / PSU", "Startup"];
+const field = "mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-sm";
 
 export default function InterviewPractice() {
-  const navigate = useNavigate();
-  const { career, student, sendAiMessage } = useAppContext();
-  const role = resolveRole(career.role || student.targetRole || "");
-  const all = useMemo(() => questionsFor(role), [role]);
-  const [done, setDone] = useState<string[]>(read);
-  const [skipped, setSkipped] = useState<string[]>([]);
-  const [answer, setAnswer] = useState("");
-  const [showTip, setShowTip] = useState(false);
-  const [seconds, setSeconds] = useState(0);
+  const { career, student } = useAppContext();
+  const { profile } = useStudyProfile();
+  const [opt, setOpt] = useState({ topic: "Programming", level: "Easy", tone: "Professional", sector: "IT services" });
+  const [list, setList] = useState<string[]>([]);
+  const [at, setAt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
 
-  const question = nextQuestion(all, done, skipped);
-  const doneHere = all.filter((q) => done.includes(q.id)).length;
+  const start = () => { setList(CE_QUESTIONS[opt.topic][LEVELS.indexOf(opt.level)]); setAt(0); setNote(""); };
 
-  useEffect(() => { setAnswer(""); setShowTip(false); setSeconds(0); }, [question?.id]);
-  useEffect(() => { const id = window.setInterval(() => setSeconds((s) => s + 1), 1000); return () => window.clearInterval(id); }, [question?.id]);
+  async function more() {
+    setBusy(true); setNote("");
+    try {
+      const role = career.role || student.targetRole || "software engineer";
+      const r = await runAiTask<{ answer?: string; bullets?: string[] }>("assist", { text: `You are a ${opt.tone.toLowerCase()} interviewer at a ${opt.sector}. Give 5 ${opt.level.toLowerCase()} Computer Engineering interview questions on ${opt.topic} for a ${role}. Put only the questions in "bullets". No answers, no tips.` }, profile, { page: "career", page_data: {}, history: [], format: "short" });
+      const found = (r.bullets?.length ? r.bullets : (r.answer ?? "").split("\n")).map((x) => x.replace(/^\s*[\d.)*-]+\s*/, "").trim()).filter((x) => x.includes("?") || x.length > 25);
+      if (found.length) { setList(found); setAt(0); } else setNote("The AI sent no questions. Try again.");
+    } catch (e) { setNote(e instanceof Error ? e.message : "The AI is busy. Try again."); }
+    setBusy(false);
+  }
 
-  if (!question) return null;
-  const mark = () => { const next = [...new Set([...done, question.id])]; setDone(next); localStorage.setItem(KEY, JSON.stringify(next)); };
-  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const select = (key: keyof typeof opt, label: string, values: string[]) => (
+    <label className="text-xs font-semibold">{label}
+      <select aria-label={label} className={field} value={opt[key]} onChange={(e) => { setOpt({ ...opt, [key]: e.target.value }); setList([]); }}>
+        {values.map((v) => <option key={v}>{v}</option>)}
+      </select>
+    </label>
+  );
 
   return (
     <section aria-label="Interview practice" className="studify-card space-y-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">Interview practice · {role}</p>
-          <p className="text-sm">{doneHere} of {all.length} questions practised</p>
+      <h2 className="text-lg font-semibold">Interview practice · Computer Engineering</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {select("topic", "Field", Object.keys(CE_QUESTIONS))}
+        {select("level", "Difficulty", LEVELS)}
+        {select("tone", "Tone", TONES)}
+        {select("sector", "Sector", SECTORS)}
+      </div>
+      {!list.length ? (
+        <button type="button" onClick={start} className="w-full rounded-lg bg-[var(--color-primary)] px-3 py-3 text-sm font-semibold text-white">Start interview</button>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs opacity-60">Question {at + 1} of {list.length}</p>
+          <p className="text-lg font-semibold" aria-live="polite">{list[at]}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setAt((at + 1) % list.length)} className="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white">Next question</button>
+            <button type="button" disabled={busy} onClick={more} className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm disabled:opacity-50">{busy ? "Writing…" : "New AI questions"}</button>
+          </div>
+          <p className="text-xs opacity-60">Tone and sector apply to the AI questions.</p>
         </div>
-        <span className="rounded-full border px-3 py-1 font-mono text-xs" aria-label={`Time spent ${clock}`}>{clock}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(100 * doneHere) / all.length}%` }} /></div>
-
-      <div className="space-y-2">
-        <p className="text-xs uppercase tracking-wide opacity-60">{question.kind === "technical" ? "Technical question" : "Behavioural question"}</p>
-        <h2 className="text-lg font-semibold">{question.text}</h2>
-        <button type="button" onClick={() => setShowTip((v) => !v)} aria-expanded={showTip} className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] underline">
-          <Lightbulb size={12} aria-hidden="true" />{showTip ? "Hide" : "Show"} what a good answer includes
-        </button>
-        {showTip && <p className="rounded-lg bg-[var(--color-surface-soft)] p-3 text-sm">{question.tip}{question.kind === "behavioral" && " Structure: Situation, Task, Action, Result."}</p>}
-      </div>
-
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium"><Mic size={13} className="mr-1 inline" aria-hidden="true" />Your answer (say it out loud, then write the key points)</span>
-        <textarea aria-label="Your answer" rows={5} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Type your answer here…" className="w-full rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm" />
-      </label>
-
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={answer.trim().length < 20} onClick={() => { void sendAiMessage(`Act as a friendly interviewer for a ${role} role. Question: "${question.text}"\nMy answer: ${answer}\nGive me a score out of 10, what was good, what to improve, and a stronger sample answer.`); navigate("/ai-brain"); }}
-          className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><Sparkles size={14} aria-hidden="true" />Get AI feedback</button>
-        <button type="button" onClick={mark} className="rounded-lg bg-[var(--color-primary)] px-3 py-2 text-sm font-medium text-white">I practised this, next question</button>
-        <button type="button" onClick={() => setSkipped((s) => [...s, question.id])} className="rounded-lg border px-3 py-2 text-sm">Skip</button>
-        {doneHere > 0 && <button type="button" onClick={() => { setDone([]); localStorage.removeItem(KEY); }} className="ml-auto text-xs underline opacity-70">Start over</button>}
-      </div>
+      )}
+      {note && <p role="alert" className="text-xs text-red-600">{note}</p>}
     </section>
   );
 }
