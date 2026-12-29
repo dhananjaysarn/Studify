@@ -16,7 +16,6 @@ const QUICK = [
   { icon: "🗓️", label: "Timetable", to: "/learn?tab=schedule" },
   { icon: "🧰", label: "Study tools", to: "/learn?tab=toolkit" },
   { icon: "💼", label: "Jobs", to: "/grow" },
-  { icon: "✨", label: "Ask AI", to: "/ai-brain" },
 ];
 
 export default function Dashboard() {
@@ -57,7 +56,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3 lg:grid-cols-5">
         {QUICK.map((q) => (
           <Link key={q.label} to={q.to} className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center text-sm font-semibold hover:border-[var(--color-primary)]">
             <span className="text-2xl" aria-hidden="true">{q.icon}</span>

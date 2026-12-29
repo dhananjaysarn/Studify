@@ -88,6 +88,7 @@ MIDDLEWARE = [
     'config.security_headers.SecurityHeadersMiddleware',
     'config.middleware_nul.RejectNulQueryMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'config.shield.AttackShield',  # after CORS, so a blocked browser can still read the message
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'config.admin_lockout.AdminLoginLockout',

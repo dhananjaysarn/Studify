@@ -1,6 +1,5 @@
 import { useAppContext } from "../context/AppContext";
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
 import { Button } from "../components/ui";
 import AcademicSetup from "../components/AcademicSetup";
 import PaperLibrary from "../components/PaperLibrary";
@@ -37,9 +36,6 @@ export default function Learn() {
             {average !== null ? ` · Average ${average}%` : ""}
           </p>
         </div>
-        <Button onClick={() => navigate("/ai-brain")}>
-          <Sparkles size={16} /> Open AI Brain
-        </Button>
       </section>
 
       {/* Tabs */}
