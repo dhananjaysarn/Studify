@@ -1,3 +1,4 @@
+import { HIDDEN_FEEDS } from "../config/features";
 import * as F from "../services/liveFeeds";
 import type { FeedFn, FeedItem } from "../services/liveFeeds";
 
@@ -46,7 +47,7 @@ export const personalFeeds = (skills: string[], role: string): FeedDef[] => [
 export const discoverFeedsFor = (skills: string[] = [], role = ""): FeedDef[] => [...personalFeeds(skills, role), ...baseDiscover.slice(1)];
 export const discoverFeeds: FeedDef[] = discoverFeedsFor();
 /** The Discover page: things to explore. Jobs, internships, skills and courses live on Grow. */
-export const exploreFeeds: FeedDef[] = baseDiscover.slice(1);
+export const exploreFeeds: FeedDef[] = baseDiscover.slice(1).filter((f) => !HIDDEN_FEEDS.includes(f.id));
 
 export const learnFeeds = (mySubjects: string[] = []): FeedDef[] => {
   const subj: Opt[] = [...new Set([...mySubjects, ...SUBJECTS.map((s) => s.value)])].slice(0, 14).map((s) => ({ value: s, label: s }));

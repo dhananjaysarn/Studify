@@ -109,7 +109,7 @@ export default function DiscoverHub() {
       <header>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em] text-[var(--color-primary)]"><Sparkles size={14} />Discover</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Explore what is new</h1>
-        <p className="mt-1 text-sm opacity-70">Hackathons, open-source issues, projects, news and articles, refreshed automatically. Jobs, internships and courses are in Grow. Scholarships and schemes are in the Directory.</p>
+        <p className="mt-1 text-sm opacity-70">Hackathons, tech news and articles, refreshed automatically. Jobs, internships and courses are in Grow. Scholarships and schemes are in the Directory.</p>
       </header>
       <div className="flex gap-2" role="tablist" aria-label="Discover view">
         <button role="tab" aria-selected={mode === "live"} onClick={() => setMode("live")} className={tab(mode === "live")}>⚡ Live now</button>

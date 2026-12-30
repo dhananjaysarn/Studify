@@ -1,3 +1,4 @@
+import { SHOW_CALLS } from "../../config/features";
 import { ArrowDown, ArrowLeft, Check, Mic, ClipboardCopy, CornerUpLeft, Download, FileText, Flag, Info, Paperclip, Pencil, Pin, Plus, Search, Send, Smile, Trash2, Video, X, BarChart3, Calendar, Phone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
@@ -185,8 +186,8 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
           <span className="min-w-0"><span className="block truncate text-[15px] font-semibold text-[var(--color-text)]">{name}</span><span className="block truncate text-xs text-[var(--color-text-muted)]">{sub}</span></span>
         </button>
         <button type="button" title="Search in chat" aria-label="Search in chat" className="cg-icon-btn" onClick={() => setFind(find === null ? "" : null)}><Search size={17} /></button>
-        <button type="button" title="Start a free study call" aria-label="Start a video call" className="cg-icon-btn" onClick={() => startCall(false)}><Video size={18} /></button>
-        <button type="button" title="Start a voice call" aria-label="Start a voice call" className="cg-icon-btn" onClick={() => startCall(true)}><Phone size={17} /></button>
+        {SHOW_CALLS && <button type="button" title="Start a free study call" aria-label="Start a video call" className="cg-icon-btn" onClick={() => startCall(false)}><Video size={18} /></button>}
+        {SHOW_CALLS && <button type="button" title="Start a voice call" aria-label="Start a voice call" className="cg-icon-btn" onClick={() => startCall(true)}><Phone size={17} /></button>}
         <button type="button" title="Details" aria-label="Chat details" className="cg-icon-btn max-sm:hidden" onClick={() => setInfo(true)}><Info size={18} /></button>
       </header>
       {callWindow && <div role="status" className="flex items-center justify-between gap-2 bg-emerald-50 px-4 py-2 text-xs text-emerald-900"><span>Call opened in another tab</span><button type="button" onClick={endCall} className="rounded-full bg-red-600 px-4 py-1.5 font-semibold text-white">End call</button></div>}
@@ -273,7 +274,7 @@ export default function ChatPane({ chat, onBack, onChanged, say, toast }: { chat
           {plus && <div className="cg absolute bottom-12 left-10 z-30 w-52 rounded-2xl p-1.5 text-sm" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); pick.current?.click(); }}><Paperclip size={16} />Share a file / notes</button>
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); setPoll(true); }}><BarChart3 size={16} />Create a poll</button>
-            <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); startCall(false); }}><Video size={16} />Start video call</button>
+            {SHOW_CALLS && <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); startCall(false); }}><Video size={16} />Start video call</button>}
             <button type="button" className="cg-row !py-2" onClick={() => { setPlus(false); setInfo(true); }}><Calendar size={16} />Plan a session</button>
           </div>}
           <button type="button" aria-label="Emoji" className="cg-icon-btn" onClick={(e) => { e.stopPropagation(); setEmoji(!emoji); setPlus(false); }}><Smile size={20} /></button>

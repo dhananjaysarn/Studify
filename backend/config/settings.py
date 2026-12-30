@@ -256,6 +256,8 @@ CSRF_COOKIE_SECURE = not DEBUG
 
 # --- Two-database storage: PostgreSQL is primary (DATABASE_URL). MongoDB is the secondary document store. ---
 MONGODB_URI = encode_mongo_uri(os.getenv("MONGODB_URI", "").strip())          # e.g. mongodb+srv://user:pass@cluster.mongodb.net  (empty = use PostgreSQL fallback)
+if os.getenv("MONGODB_ENABLED", "1") == "0":  # switch MongoDB off without deleting its address; PostgreSQL is used
+    MONGODB_URI = ""
 MONGODB_DB = os.getenv("MONGODB_DB", "studify").strip()
 
 # --- Live study library: free, key-less open sources. Base URLs can be overridden (mirror, proxy, tests). ---

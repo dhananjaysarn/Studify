@@ -2,6 +2,7 @@ import { DueReminders } from "../components/StudyExtras";
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import DailyPlan from "../components/DailyPlan";
+import { SHOW_WELLBEING } from "../config/features";
 import LifeCare from "../components/LifeCare";
 import Card from "../components/Card";
 import { Badge, ProgressBar } from "../components/ui";
@@ -67,9 +68,9 @@ export default function Dashboard() {
       <DailyPlan />
       <DueReminders />
       <details>
-        <summary className="cursor-pointer rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold">More: progress, wellbeing and schedule</summary>
+        <summary className="cursor-pointer rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold">More: progress and schedule</summary>
         <div className="mt-4 space-y-6">
-      <LifeCare />
+      {SHOW_WELLBEING && <LifeCare />}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;

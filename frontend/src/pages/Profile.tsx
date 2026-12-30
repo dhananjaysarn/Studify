@@ -131,9 +131,14 @@ export default function Profile() {
         </Card>
       </section>
 
+      <details className="space-y-5">
+        <summary className="cursor-pointer rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm font-semibold">Security and account</summary>
       <MfaSettings />
       <ProjectsLink to="/build" className="block rounded-2xl border border-[var(--color-border)] p-4 text-sm font-semibold text-[var(--color-primary)]">My projects are in Build →</ProjectsLink>
       <DeleteAccount />
+      </details>
+      <details className="space-y-5">
+        <summary className="cursor-pointer rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm font-semibold">Skills, projects and certificates</summary>
       <ProfilePlatforms />
       <ProfileCredentials />
       <ProjectsLink to="/learn?tab=toolkit" className="block rounded-2xl border border-[var(--color-border)] p-4 text-sm font-semibold text-[var(--color-primary)]">Attendance is in Learn → Toolkit →</ProjectsLink>
@@ -200,6 +205,8 @@ export default function Profile() {
           <AttachFiles category="certificate" label="Certificate files" />
         </Card>
       </section>
+
+      </details>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="flex items-center gap-3 p-5">

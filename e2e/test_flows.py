@@ -88,6 +88,7 @@ def test_grow_tasks_and_goals(page):
 def test_profile_skill_certificate_and_about(page):
     login(page)
     page.goto(SITE + "/profile")
+    page.click("summary:has-text('Skills, projects and certificates')")
     page.fill("input[placeholder='Skill, e.g. React']", "E2ESkill")
     page.fill("input[placeholder='Category']", "Testing")
     page.click("button:has-text('Add skill')")
@@ -99,6 +100,7 @@ def test_profile_skill_certificate_and_about(page):
     page.click("button:has-text('Add certificate')")
     expect(page.get_by_text("E2ECert").first).to_be_visible()
     page.reload()
+    page.click("summary:has-text('Skills, projects and certificates')")
     page.locator("div.rounded-xl", has_text="Python for Everybody").last.locator("button").last.click()
     expect(page.get_by_text("Python for Everybody")).to_have_count(0)
     page.click("button:has-text('Edit Profile')")

@@ -37,7 +37,7 @@ export const featureCards = [
     tag: "Vetted Matches",
     title: "Discover",
     description:
-      "Find high-signal internships, scholarships, and hackathons ranked by verified eligibility scores.",
+      "Find internships, scholarships and hackathons. Check eligibility on the official site.",
     path: "/discover",
     tone: "violet",
     badge: "Opportunity Engine",
@@ -73,7 +73,7 @@ export const steps = [
   {
     step: "04",
     title: "Move toward your career",
-    desc: "Apply to verified opportunity matches, practice real interview questions, and build undeniable proof of work.",
+    desc: "Explore openings, practise interview questions and build proof of your work.",
   },
 ];
 

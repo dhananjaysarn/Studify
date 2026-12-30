@@ -10,10 +10,10 @@ export default function FeaturesSection() {
         Complete Student OS
       </p>
       <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-4xl">
-        Everything a student needs to move forward.
+        Study, build and prepare in one place.
       </h2>
       <p className="mx-auto mt-4 max-w-2xl text-base text-[var(--color-text-secondary)]">
-        Studify connects coursework, intelligent tutoring, verified opportunities, and career planning into one coherent system.
+        Studify connects coursework, AI study help, opportunity listings and career planning.
       </p>
     </div>
 

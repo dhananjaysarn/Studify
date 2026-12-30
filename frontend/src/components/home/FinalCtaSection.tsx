@@ -10,7 +10,7 @@ export default function FinalCtaSection() {
           Ready to take command of your student life?
         </h2>
         <p className="mt-4 text-sm text-[var(--color-surface-soft)] sm:text-base leading-6">
-          Join thousands of students organizing their coursework, building verified skills, and stepping into careers with clarity.
+          Organize your coursework, build your skills and plan your career.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3.5 sm:flex-row">
           <Link
