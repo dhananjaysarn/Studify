@@ -27,6 +27,24 @@ const TERMS: Section[] = [
   { h: "Accounts", items: ["We may limit or remove accounts that break these terms.", "You keep ownership of what you create."] },
 ];
 
+const FAQ: Section[] = [
+  { h: "Is Studify free?", items: ["Yes, you can create an account and use it without paying. Never pay anyone who claims to sell Studify access."] },
+  { h: "Who is it for?", items: ["Diploma and degree students who want help with study, exams, projects and placements."] },
+  { h: "Can I trust the AI answers?", items: ["Use them to understand a topic, then check facts, formulas and dates with your textbook or teacher."] },
+  { h: "The first load is slow. Why?", items: ["The server can sleep when nobody is using it. Wait up to a minute and try again."] },
+  { h: "Forgot your password?", items: ["Use “Forgot password” on the login page and follow the email."], to: "/forgot-password" },
+  { h: "How do I protect my account?", items: ["Use a strong password and turn on two-step verification in Profile."], to: "/profile" },
+  { h: "How do I delete my account?", items: ["Open Profile, then Security and account, and choose delete."], to: "/profile" },
+  { h: "Something is broken. What now?", items: ["Send us the page name, what you tapped and a screenshot."], to: "/contact" },
+];
+
+const LEGAL: Section[] = [
+  { h: "Disclaimer", items: ["Studify is a student project, not a college, exam board, recruiter or government service.", "AI answers, calculators, listings and reminders can be wrong or out of date."] },
+  { h: "Jobs, scholarships and other sites", items: ["Listings come from other websites. We do not guarantee them and are not their agent.", "Check every offer on the official website and never pay for a job or internship."] },
+  { h: "Your content and copyright", items: ["Upload only material you have the right to share. You keep ownership of your work.", "To report content that belongs to you, use the Contact page with a link and details."] },
+  { h: "Related policies", items: ["Read the Privacy Policy for your data and the Terms of Use for the rules."], to: "/privacy" },
+];
+
 function Page({ title, intro, sections }: { title: string; intro: string; sections: Section[] }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
@@ -46,3 +64,5 @@ function Page({ title, intro, sections }: { title: string; intro: string; sectio
 export const Guide = () => <Page title="How to use Studify" intro="A step-by-step guide. Tap a heading to open it." sections={GUIDE} />;
 export const Privacy = () => <Page title="Privacy Policy" intro="In plain words. Last updated 23 December 2026." sections={PRIVACY} />;
 export const Terms = () => <Page title="Terms of Use" intro="In plain words. Last updated 23 December 2026." sections={TERMS} />;
+export const Faq = () => <Page title="Questions and answers" intro="Quick answers for students. Tap a question." sections={FAQ} />;
+export const Legal = () => <Page title="Legal" intro="Important information about using Studify." sections={LEGAL} />;

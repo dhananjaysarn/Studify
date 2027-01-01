@@ -1,3 +1,4 @@
+import HelpFinder from "../components/HelpFinder";
 import PublicFooter from "../components/public/PublicFooter";
 import AppChrome from "../components/AppChrome";
 import { BookOpen, Hammer, Sparkles, Users, BriefcaseBusiness, Compass, House, LogOut, Settings, TrendingUp } from "lucide-react";
@@ -35,7 +36,7 @@ export default function DashboardHome() {
       <div className="mx-auto flex max-w-[1440px] flex-col">
         <header className="flex items-start justify-between gap-6">
           <Link to="/" className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm">S</span>
+            <img src="/favicon.svg" alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
             <span><span className="block text-base font-bold tracking-tight text-[var(--color-text)]">STUDIFY</span><span className="block text-[10px] font-medium tracking-[0.18em] text-[var(--color-text-muted)]">STUDENT OS</span></span>
           </Link>
           <div className="flex items-center gap-2">
@@ -46,6 +47,7 @@ export default function DashboardHome() {
             <button type="button" onClick={() => setLogoutModalOpen(true)} aria-label="Sign out" title="Sign out" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-sm"><LogOut size={17} /></button>
           </div>
         </header>
+        <div className="mt-6"><HelpFinder /></div>
 
         <section className="flex flex-1 flex-col justify-center py-6 text-center lg:py-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-primary)]">More in Studify</p>

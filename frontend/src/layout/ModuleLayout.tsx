@@ -48,7 +48,7 @@ export default function ModuleLayout() {
       <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-sm">
         <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-[var(--color-surface)] shadow-sm">S</span>
+            <img src="/favicon.svg" alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
             <span><span className="block text-[15px] font-bold tracking-tight text-[var(--color-text)]">STUDIFY</span><span className="block text-[10px] font-medium tracking-[0.16em] text-[var(--color-text-muted)]">STUDENT OS</span></span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-4">

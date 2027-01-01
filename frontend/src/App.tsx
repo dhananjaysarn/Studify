@@ -1,4 +1,4 @@
-import { Guide, Privacy, Terms } from "./pages/Info";
+import { Faq, Guide, Legal, Privacy, Terms } from "./pages/Info";
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -190,6 +190,8 @@ export default function App() {
               <Route path="/guide" element={<Guide />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/faq" element={<Faq />} />
+              <Route path="/legal" element={<Legal />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>
