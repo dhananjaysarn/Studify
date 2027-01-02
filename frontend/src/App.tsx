@@ -1,4 +1,4 @@
-import { Faq, Guide, Legal, Privacy, Terms } from "./pages/Info";
+import { Accessibility, Cookies, Copyright, DataDeletion, Faq, Grievance, Guide, Help, Legal, Privacy, SiteMap, Terms } from "./pages/Info";
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -192,6 +192,13 @@ export default function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="/faq" element={<Faq />} />
               <Route path="/legal" element={<Legal />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/cookies" element={<Cookies />} />
+              <Route path="/copyright" element={<Copyright />} />
+              <Route path="/accessibility" element={<Accessibility />} />
+              <Route path="/data-deletion" element={<DataDeletion />} />
+              <Route path="/grievance" element={<Grievance />} />
+              <Route path="/sitemap" element={<SiteMap />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>

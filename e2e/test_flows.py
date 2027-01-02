@@ -502,3 +502,9 @@ def test_guide_opens_and_links_work(page):
     page.click("summary:has-text('Learn: study and exams')")
     page.click("details[open]:has-text('Learn: study and exams') a:has-text('Open')")
     expect(page).to_have_url(re.compile(r"/learn"))
+
+
+def test_policy_pages_open_without_login(page):
+    for path, title in (("/help", "Help and support"), ("/cookies", "Cookie Policy"), ("/copyright", "Copyright Policy"), ("/accessibility", "Accessibility Statement"), ("/data-deletion", "Data Deletion"), ("/grievance", "Grievance Redressal"), ("/sitemap", "Sitemap")):
+        page.goto(SITE + path)
+        expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()

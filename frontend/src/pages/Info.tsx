@@ -45,6 +45,49 @@ const LEGAL: Section[] = [
   { h: "Related policies", items: ["Read the Privacy Policy for your data and the Terms of Use for the rules."], to: "/privacy" },
 ];
 
+const HELP: Section[] = [
+  { h: "Learn how to use Studify", items: ["Follow the step-by-step guide."], to: "/guide" },
+  { h: "Common questions", items: ["Quick answers about accounts, AI and loading."], to: "/faq" },
+  { h: "Login problems", items: ["Reset your password with “Forgot password” on the login page."], to: "/login" },
+  { h: "Contact us", items: ["Send the page name, what you tapped and a screenshot."], to: "/contact" },
+];
+
+const COOKIES: Section[] = [
+  { h: "What your browser stores", items: ["Your sign-in session, so you stay logged in.", "Your choices, such as theme and AI answer style, and some study data for offline or slow moments."] },
+  { h: "Tracking", items: ["Studify does not add advertising or analytics cookies.", "Sign-in providers and websites you open from Studify have their own cookie rules."] },
+  { h: "Your control", items: ["Clear site data in your browser settings. You will be signed out and choices saved only on that device are removed."] },
+];
+
+const COPYRIGHT: Section[] = [
+  { h: "Your work", items: ["You keep ownership of the notes, files and projects you create."] },
+  { h: "Other people's work", items: ["Upload only material you made or have permission to share, including books and question papers.", "Names and listings from other websites belong to their owners."] },
+  { h: "Report a problem", items: ["If your content appears without permission, send the page link and proof of ownership."], to: "/contact" },
+];
+
+const ACCESS: Section[] = [
+  { h: "Our aim", items: ["Studify should work with a keyboard, a phone and common screen readers. We have not had a formal accessibility audit."] },
+  { h: "What helps", items: ["Use your browser's zoom for larger text.", "Choose Easy English in the AI chat for simpler answers."] },
+  { h: "Tell us about a barrier", items: ["Send the page, your device and what you could not do."], to: "/contact" },
+];
+
+const DELETION: Section[] = [
+  { h: "Delete it yourself", items: ["Sign in, open Profile, open Security and account, then choose delete account."], to: "/profile" },
+  { h: "If you cannot sign in", items: ["Email dhananjaysarnaik12@gmail.com from your account's email address and ask for deletion."] },
+  { h: "What may remain", items: ["Backups and technical logs can keep copies for a limited time. Messages you sent to other students may stay in their chats."] },
+];
+
+const GRIEVANCE: Section[] = [
+  { h: "How to complain", items: ["Email dhananjaysarnaik12@gmail.com with the subject “Grievance”.", "Include your account email, what happened, the date and a screenshot. Never send your password."] },
+  { h: "What happens next", items: ["We read the complaint, may ask for details, and reply with what we can do."] },
+  { h: "Urgent safety problems", items: ["If someone is in danger, contact local emergency services first (112 in India)."] },
+];
+
+const SITEMAP: Section[] = [
+  ["Home", "/"], ["About us", "/about"], ["Reviews", "/reviews"], ["Contact us", "/contact"], ["Help and support", "/help"], ["How to use", "/guide"], ["Questions and answers", "/faq"],
+  ["Log in", "/login"], ["Create account", "/register"], ["Privacy Policy", "/privacy"], ["Terms of Use", "/terms"], ["Disclaimer", "/legal"], ["Cookie Policy", "/cookies"],
+  ["Copyright Policy", "/copyright"], ["Accessibility", "/accessibility"], ["Data deletion", "/data-deletion"], ["Grievance redressal", "/grievance"],
+].map(([h, to]) => ({ h, items: [`The ${h.toLowerCase()} page.`], to }));
+
 function Page({ title, intro, sections }: { title: string; intro: string; sections: Section[] }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
@@ -66,3 +109,10 @@ export const Privacy = () => <Page title="Privacy Policy" intro="In plain words.
 export const Terms = () => <Page title="Terms of Use" intro="In plain words. Last updated 23 December 2026." sections={TERMS} />;
 export const Faq = () => <Page title="Questions and answers" intro="Quick answers for students. Tap a question." sections={FAQ} />;
 export const Legal = () => <Page title="Legal" intro="Important information about using Studify." sections={LEGAL} />;
+export const Help = () => <Page title="Help and support" intro="Where to get help." sections={HELP} />;
+export const Cookies = () => <Page title="Cookie Policy" intro="What is kept in your browser." sections={COOKIES} />;
+export const Copyright = () => <Page title="Copyright Policy" intro="Rules for content." sections={COPYRIGHT} />;
+export const Accessibility = () => <Page title="Accessibility Statement" intro="Using Studify with different needs." sections={ACCESS} />;
+export const DataDeletion = () => <Page title="Data Deletion" intro="How to remove your data." sections={DELETION} />;
+export const Grievance = () => <Page title="Grievance Redressal" intro="How to file a complaint." sections={GRIEVANCE} />;
+export const SiteMap = () => <Page title="Sitemap" intro="All public pages. Tap a name, then Open." sections={SITEMAP} />;

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const GROUPS = [
   { title: "Study", links: [["AI Brain", "/learn/ai"], ["Learn", "/learn"], ["Skills & Growth", "/grow"]] },
   { title: "Career", links: [["Career Center", "/career"], ["Opportunities", "/discover"], ["Build projects", "/build"]] },
-  { title: "Studify", links: [["Home page", "/"], ["How to use", "/guide"], ["About us", "/about"], ["Contact support", "/contact"], ["Student reviews", "/reviews"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Q&A", "/faq"], ["Legal", "/legal"]] },
+  { title: "Studify", links: [["Home page", "/"], ["How to use", "/guide"], ["About us", "/about"], ["Contact support", "/contact"], ["Student reviews", "/reviews"], ["Q&A", "/faq"], ["Help", "/help"]] },
 ] as const;
 
 export default function PublicFooter() {
@@ -26,6 +26,11 @@ export default function PublicFooter() {
             </nav>
           ))}
         </div>
+        <nav aria-label="Policies" className="mt-6 flex flex-wrap gap-x-4 border-t border-white/15 pt-3">
+          {[["Privacy", "/privacy"], ["Terms", "/terms"], ["Disclaimer", "/legal"], ["Cookies", "/cookies"], ["Copyright", "/copyright"], ["Accessibility", "/accessibility"], ["Data deletion", "/data-deletion"], ["Grievance", "/grievance"], ["Sitemap", "/sitemap"]].map(([label, to]) => (
+            <Link key={to} to={to} className="py-1.5 text-xs text-[#d8c7b8] hover:text-white">{label}</Link>
+          ))}
+        </nav>
         <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs text-[#d8c7b8]">
           <p>© {new Date().getFullYear()} Studify</p>
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="py-2 hover:text-white">Back to top ↑</button>
